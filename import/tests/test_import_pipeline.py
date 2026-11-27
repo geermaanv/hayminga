@@ -1302,7 +1302,7 @@ class NotificarRunTests(unittest.TestCase):
     que no explote justo en el caso que tiene que avisar (run incompleto,
     Sheet caído)."""
 
-    def _mensaje(self, estado_job="success", resumen=None, contar=None):
+    def _mensaje(self, estado_job="success", resumen=None, contar=None, directorio=None):
         from src import notificar_run
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -1311,11 +1311,18 @@ class NotificarRunTests(unittest.TestCase):
             try:
                 if resumen is not None:
                     Path("run_summary.json").write_text(json.dumps(resumen))
-                with patch.object(notificar_run, "contar_pendientes") as contar_mock:
+                with patch.object(notificar_run, "contar_pendientes") as contar_mock, \
+                     patch.object(notificar_run, "contar_directorio") as directorio_mock:
                     if isinstance(contar, Exception):
                         contar_mock.side_effect = contar
                     else:
                         contar_mock.return_value = contar if contar is not None else 0
+                    if isinstance(directorio, Exception):
+                        directorio_mock.side_effect = directorio
+                    else:
+                        directorio_mock.return_value = directorio or {
+                            "total": 0, "confirmados": 0, "borradores": 0, "rechazados": 0,
+                        }
                     return notificar_run.armar_mensaje(estado_job)
             finally:
                 os.chdir(cwd)
@@ -1418,6 +1425,46 @@ class NotificarRunTests(unittest.TestCase):
             "errores_hikerapi": 4,
         })
         self.assertNotIn("revisar HIKERAPI_KEY", mensaje)
+
+    def test_incluye_conteo_de_directorio(self):
+        # Piloto de borradores de perfil (ver ROADMAP.md, 11/2026).
+        mensaje = self._mensaje(
+            resumen={"eventos_insertados": 1},
+            directorio={"total": 45, "confirmados": 7, "borradores": 36, "rechazados": 2},
+        )
+        self.assertIn("Directorio: 7 confirmados, 36 borradores esperando respuesta, 2 rechazados", mensaje)
+
+    def test_error_contando_directorio_no_rompe_el_aviso(self):
+        mensaje = self._mensaje(
+            resumen={"eventos_insertados": 1},
+            directorio=RuntimeError("sheet caído"),
+        )
+        self.assertIn("Eventos nuevos: 1", mensaje)
+        self.assertIn("No se pudo contar el Directorio", mensaje)
+
+
+class ContarDirectorioTests(unittest.TestCase):
+    """Conteo real de contar_directorio() — fila sin Estado (legacy, de
+    antes de la columna) cuenta como confirmada, mismo criterio que
+    RecibeNovedades (ver ROADMAP.md, 11/2026)."""
+
+    @patch("src.notificar_run.get_service")
+    def test_clasifica_por_estado_y_legacy_sin_estado_cuenta_confirmado(self, get_service):
+        service = Mock()
+        get_service.return_value = service
+        # Columnas A..O: Id..FechaRechazo (Estado es la N, índice 13).
+        fila_legacy = ["id1"]  # sin Activo/Estado/FechaRechazo (fila corta)
+        fila_confirmada = ["id2"] + [""] * 11 + ["true", "confirmado", ""]
+        fila_borrador = ["id3"] + [""] * 11 + ["false", "borrador", ""]
+        fila_descartada = ["id4"] + [""] * 11 + ["false", "descartado", "2026-11-10"]
+        service.spreadsheets.return_value.values.return_value.get.return_value.execute.return_value = {
+            "values": [fila_legacy, fila_confirmada, fila_borrador, fila_descartada]
+        }
+
+        from src.notificar_run import contar_directorio
+        out = contar_directorio()
+
+        self.assertEqual(out, {"total": 4, "confirmados": 2, "borradores": 1, "rechazados": 1})
 
 
 class HikerApiCostTests(unittest.TestCase):
@@ -1566,6 +1613,44 @@ class DescartesPreIaTests(unittest.TestCase):
 
         self.assertIsNotNone(evento)
         self.assertEqual(hiker_pipeline._descartes_pre_ia, {})
+
+
+class SubirImagenADriveTests(unittest.TestCase):
+    """Nombre del archivo en Drive (ver ROADMAP.md, 11/2026) — reportado en
+    producción: todos los archivos se llamaban literalmente "evento.jpg",
+    indistinguibles entre sí después de meses de corridas."""
+
+    @patch("src.hiker_pipeline.requests.post")
+    @patch.dict(os.environ, {
+        "APPS_SCRIPT_URL": "https://script.google.com/x",
+        "APPS_SCRIPT_SHARED_SECRET": "shh",
+    })
+    def test_usa_nombre_base_pasado_en_vez_de_evento_fijo(self, post):
+        from src import hiker_pipeline
+
+        post.return_value = Mock(json=lambda: {"success": True, "url": "https://drive/x"})
+
+        hiker_pipeline.subir_imagen_a_drive(b"bytes", "image/png", nombre_base="ABC123xyz")
+
+        payload = json.loads(post.call_args.kwargs["data"])
+        self.assertEqual(payload["imagen_nombre"], "ABC123xyz.png")
+
+    @patch("src.hiker_pipeline.requests.post")
+    @patch.dict(os.environ, {
+        "APPS_SCRIPT_URL": "https://script.google.com/x",
+        "APPS_SCRIPT_SHARED_SECRET": "shh",
+    })
+    def test_sin_nombre_base_usa_evento_como_antes(self, post):
+        # Compatibilidad: reparar_imagenes.py cae acá si instagram_shortcode()
+        # no encuentra uno (link con formato inesperado).
+        from src import hiker_pipeline
+
+        post.return_value = Mock(json=lambda: {"success": True, "url": "https://drive/x"})
+
+        hiker_pipeline.subir_imagen_a_drive(b"bytes", "image/jpeg")
+
+        payload = json.loads(post.call_args.kwargs["data"])
+        self.assertEqual(payload["imagen_nombre"], "evento.jpg")
 
 
 class AvisarEventoPublicadoTests(unittest.TestCase):

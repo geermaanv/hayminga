@@ -1497,6 +1497,203 @@ vacío o el link de Drive roto) — se agregó "Falta la foto o imagen" a
 la lista de motivos fijos del mecanismo de reporte (`index.html` +
 `MOTIVOS_REPORTE_VALIDOS` en `Code.gs`).
 
+## Directorio: borrador + confirmar/rechazar, en vez de pedir el formulario desde cero (11/2026)
+
+Con el Directorio en 7 personas y la cola de 93 DM a organizadores
+vieja (ver sección de Instagram más arriba), surgió una idea más
+simple que mandar el DM de invitación de siempre: en vez de pedirle al
+organizador que llene el formulario desde cero, armar el perfil
+nosotros con datos que ya están disponibles (qué evento publicó, su
+bio pública de Instagram — gratis, misma llamada que ya se paga para
+`EmailPublico`) y mandarle un link para que solo diga "sí", "con
+cambios" o "no". Decisión del mantenedor: tiene que ser opt-in
+explícito, nunca publicar el borrador sin que la persona lo confirme
+— a diferencia de un evento (un hecho ya público), un perfil del
+Directorio es una afirmación sobre una persona (`PATRONES.md`: "el
+sitio no clasifica personas"), así que presumir consentimiento no
+corresponde acá aunque sí se usa ese criterio para Eventos.
+
+**Piloto de solo lectura, primer paso:** `armar_perfiles_organizadores.py`
+reusa el agrupado por cuenta de `mensajes_organizadores.py` (se le
+agregaron `provincia` y `evento_citado` al dict que ya devolvía),
+filtra gratis por cuentas con `EmailPublico` ya cacheado en
+`CuentasIds` que no estén ya en el Directorio, y solo para ese
+subconjunto acotado (`--limite`, default 10) llama a HikerAPI para
+traer `biography`/`full_name` y armar el borrador. No escribe nada
+todavía — es el paso de "mirar los datos antes de decidir" (ver
+`ESTRATEGIA.md`).
+
+**Mecanismo de confirmación, reusando el formulario público en vez de
+construir uno nuevo** (idea del mantenedor: evita pasar texto libre
+largo, como la bio, por parámetros de URL en un mail):
+
+- `Directorio` suma tres columnas al final (`Activo`, `Estado`,
+  `FechaRechazo` — mismo criterio de "nunca reordenar" que ya rige
+  Eventos). Igual que `RecibeNovedades`, solo un `Activo=false`
+  explícito oculta: las 7 filas de antes de esta columna (ya
+  confirmadas a mano) se siguen mostrando sin backfill.
+- `crearBorradorDirectorio_` (Code.gs, protegida con el mismo secreto
+  que `subir_imagen`/`avisar_evento_publicado` porque la llama Python,
+  no el form público) crea la fila con `Activo=false`,
+  `Estado=borrador` — invisible en el sitio.
+- El mail (todavía no se manda — falta ese paso y revisar el texto con
+  el mantenedor, mismo proceso que ya se siguió con
+  `pedir_referido_directorio`) llevaría un link con el `Id`, no los
+  datos: `hayminga.org?directorio=1&id=XXXX`.
+- `index.html`: ese link fuerza la vista Directorio, busca esa fila en
+  el feed GViz que el sitio ya lee (público, sin backend nuevo para
+  esto) y precarga el formulario existente con lo que ya armamos. Un
+  botón nuevo "No, gracias" (oculto salvo en este modo) llama a
+  `directorio_rechazar`.
+- Al enviar, si se estaba editando un borrador, el form manda
+  `directorio_confirmar` con el `Id` en vez de `directorio_alta` —
+  `confirmarPersonaDirectorio_` (Code.gs) ACTUALIZA esa fila por Id en
+  vez de appendear una nueva (mismo patrón de buscar-por-Id que ya
+  usan `confirmarEvento_`/`descartarEvento_` para Eventos) y pone
+  `Activo=true`, `Estado=confirmado`.
+- `rechazarPersonaDirectorio_`: la fila nunca se borra (PATRONES.md) —
+  queda `Activo=false`, `Estado=descartado`, con `FechaRechazo` (fecha
+  de hoy) para no volver a ofrecérselo en una corrida futura. Pedido
+  explícito del mantenedor: hay que poder distinguir "nunca
+  respondió" de "dijo que no", no solo que quede invisible en los dos
+  casos por igual.
+
+**Conectado de punta a punta (11/2026):** `armar_perfiles_organizadores.py
+--escribir` le pide a `crearBorradorDirectorio_` que cree la fila y mande
+el mail — texto revisado y aprobado con el mantenedor en varias rondas
+(mismo proceso que ya se siguió con los dos mails de referidos):
+misión de hayminga primero (tomada tal cual de la sección "¿Qué es
+hayminga?" de `index.html`, no inventada de nuevo), mención activa
+("armamos tu perfil", no "pensamos que te podría interesar"), "gratis
+hoy y siempre", asunto en tono de agradecimiento referenciando el
+evento propio (más efectivo que un asunto genérico de marca en
+cold-outreach, según varios estudios de la industria — Belkins,
+Backlinko; no son fuentes académicas, pero coinciden en la dirección).
+
+**Confirmar/rechazar con un clic, sin pasar por el formulario** — se
+sumaron dos rutas a `doGet` (mismo mecanismo que ya usa "Quiero
+contactar" vía `?token=`): `?confirmar_directorio=<id>` activa el
+borrador tal cual está (exige `Estado=borrador`, para que un link
+viejo no reviva algo ya rechazado), `?rechazar_directorio=<id>` hace lo
+mismo que el botón "No, gracias" del formulario. "Quiero cambiar algo
+antes" sigue siendo el único que abre el sitio, porque ahí sí hace
+falta escribir algo.
+
+**Primera corrida real (10/11, `--limite 2`), vía workflow temporal
+autorizado por el mantenedor:** funcionó de punta a punta — 38
+organizadores elegibles encontrados (con email cacheado, sin estar en
+el Directorio, muchos más que los 93 de la vieja cola de DM), 2
+borradores creados y 2 mails mandados de verdad.
+
+**Hallazgo real, no solo una corrida de prueba limpia:** los dos
+eventos citados en los mails (`Curso de Hongos Mágicos – Psilocybe
+cubensis`, `Taller de Cultivo de Gírgolas`) son del cluster de "hongos"
+que `PATRONES.md`/este mismo documento ya identificaron como ruido
+temático conocido en otras partes del pipeline (hashtags
+`cultivodehongos`/`fungi`/`girgolas`/`hongos`/`micelio`, excluidos a
+propósito en `candidatos_hashtags.py`). `mensajes_organizadores.py`
+no tiene ese mismo filtro — agrupa por cuenta cualquier evento
+`confirmado`, sin chequear si el evento mismo es on-topic. Para una de
+las dos cuentas (`@arteytierrabioconstruccion`) la bio real de
+Instagram sí es de bioconstrucción, así que el evento citado parece
+ser ruido puntual de esa cuenta, no una cuenta mal targeteada — pero
+no hay evidencia todavía para la otra (`@ecoaldea_nakkal`, sin bio
+pública). **Decisión del mantenedor: no filtrar por tema del evento
+citado** — en Fase 1 cobertura gana a precisión (mismo criterio que
+`ESTRATEGIA.md` ya aplica al resto del pipeline), prefiere manejar esa
+ambigüedad puntual a cambio de más perfiles creados.
+
+**Corrida completa (10/11, `--limite 50`, resto del pool):** los 36
+organizadores restantes procesados sin errores — 36/36 borradores
+creados y mails mandados. Sumado a los 2 de la corrida piloto: **38
+borradores creados en total, 0 errores de Code.gs en ninguna de las
+dos corridas.**
+
+**Métrica antes/después de esta tanda (10/11):**
+
+| | Antes | Después de las 2 corridas |
+|---|---|---|
+| Directorio confirmado (`Activo=true`, visible en el sitio) | 7 | 7 (sin cambio — nadie confirmó todavía) |
+| Borradores pendientes (`Estado=borrador`) | 0 | 38 |
+| Total de filas en `Directorio` | 7 | 45 |
+
+La fila "confirmado" no se mueve con esta corrida — depende de que
+cada organizador abra el mail y haga clic en alguno de los tres links.
+Esa es la métrica que hay que volver a mirar en los próximos días, no
+ahora: cuántos de los 38 confirman, cuántos rechazan, cuántos no
+responden. Si en una semana el número de confirmados sigue en 7, el
+canal no está funcionando — si sube, funciona.
+
+## Directorio: automatizar el envío por corrida + ampliar el pool (11/2026)
+
+A pedido del mantenedor, dos cambios sobre el piloto de arriba:
+
+**Pool ampliado, pero no a cualquier costo:** `_organizadores_candidatos()`
+(nueva, en `armar_perfiles_organizadores.py`) suma cuentas con un evento
+`pendiente_confirmacion`, no solo `confirmado` — `descartado` sigue
+sin contar, porque ahí ya se determinó activamente que no es un
+evento real o es un duplicado, y eso sí sería peor que no invitar.
+Separado a propósito de `mensajes_organizadores.analizar()` (sigue
+solo `confirmado`): ese alimenta la cola vieja de DM
+(`dm_organizador`), cuyo texto afirma "ya está publicado" — ahí tiene
+que seguir siendo cierto. El nuevo campo `evento_confirmado` viaja
+hasta `Code.gs` y `avisarBorradorDirectorio_` elige un asunto y una
+primera línea distintos cuando el evento todavía se está revisando,
+para no afirmar algo falso.
+
+**Automatizado por corrida, con tope duro:** `correr_automatico()`
+cuelga de `hiker_pipeline.py`, siempre con `--escribir` pero acotado a
+`_MAX_POR_CORRIDA_AUTOMATICA = 5` — mismo criterio que
+`_MAX_VALIDACIONES_ORGANIZADOR_POR_CORRIDA` en ese mismo archivo, y
+la misma razón de fondo que ya aprendió este proyecto dos veces con
+`curar_fuentes.py` (515 cuentas de golpe, después 2976 más): un
+auto-send sin tope duro por corrida es peligroso por diseño,
+no alcanza con un piso de calidad. Acá el riesgo es más alto que en
+esos casos — es un mail real a una persona real, no solo escribir una
+fila.
+
+**Corrección (11/11):** arrancó colgado de `email_intake.py` (cada 3h,
+mismo lugar que `contenido_instagram.generar()`) — pero a diferencia
+de la cola de Instagram, invitar a alguien al Directorio no tiene
+apuro de horas, y cada 3h multiplicaba el tope real a ~40/día en vez
+de 5. Movido a `hiker_pipeline.py`, después del import diario: un tope
+de 5 significa 5 de verdad, una vez por día, y se sube con datos
+reales de cuántos confirman — no de entrada.
+
+## Corrección: miles de archivos "evento.jpg" indistinguibles en Drive (27/11)
+
+Reportado por el mantenedor al mirar su Drive. `subir_imagen_a_drive()`
+(ver PATRONES.md, fix de imágenes que vencen) subía cada imagen con el
+nombre literal `evento.{ext}`, siempre — Drive no dedup por nombre, así
+que cada corrida diaria desde que existe esa función fue sumando
+archivos nuevos, todos llamados igual. No es pérdida de datos ni un
+link roto (cada archivo tiene un id de Drive único y su propio link
+estable, que es lo único que usa el sitio) — es solo que la carpeta se
+volvió inmanejable a simple vista.
+
+**Fix:** `subir_imagen_a_drive()` suma un parámetro `nombre_base`
+(default `"evento"`, para no romper compatibilidad) y los dos
+llamadores (`hiker_pipeline.py`, `reparar_imagenes.py`) ahora pasan el
+shortcode del post de Instagram — ya único por construcción, es la
+misma clave que usa el dedup de `sheets.py`. Los archivos viejos no se
+tocan (no hay forma de reconciliarlos retroactivamente con su evento
+sin re-descargarlos todos); solo cambia el nombre de los que se suban
+de acá en adelante.
+
+## Corrección: los borradores del Directorio se mostraban igual en el sitio (11/11)
+
+Reportado por el mantenedor al entrar a hayminga.org: los 38
+borradores (`Activo=false`) aparecían en la grilla pública del
+Directorio, sin filtrar. Mismo bug ya documentado para `Activo` de
+Eventos (ver `todosLosEventos` en `index.html`, y PATRONES.md
+"Booleans nativos rompen GViz"), reintroducido acá sin darse cuenta:
+el filtro nuevo comparaba `String(p['Activo'] || '').toLowerCase() ===
+'false'`, y cuando GViz devuelve `Activo` como booleano nativo (no
+como texto) `false || ''` da `''`, no `false` — el filtro nunca
+disparaba y todo quedaba visible. Eventos ya resuelve esto comparando
+los dos casos posibles (`=== 'true' || === true`); el filtro de
+Directorio ahora hace lo mismo (`=== 'false' || === false`).
+
 ## Métricas a monitorear
 
 **Ahora (F1):**

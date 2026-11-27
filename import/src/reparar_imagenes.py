@@ -12,7 +12,7 @@ Uso manual, no corre desde ningún workflow.
 import requests
 
 from src.hiker_pipeline import _hiker_key, _detectar_media_type, subir_imagen_a_drive
-from src.sheets import get_service, SPREADSHEET_ID, SHEET_NAME
+from src.sheets import get_service, instagram_shortcode, SPREADSHEET_ID, SHEET_NAME
 
 
 def imagen_rota(url: str) -> bool:
@@ -67,7 +67,8 @@ def reparar():
             img_resp.raise_for_status()
             media_type = _detectar_media_type(img_resp.content)
 
-            drive_url = subir_imagen_a_drive(img_resp.content, media_type)
+            nombre_base = instagram_shortcode(link) or "evento"
+            drive_url = subir_imagen_a_drive(img_resp.content, media_type, nombre_base=nombre_base)
             if not drive_url:
                 raise RuntimeError("subir_imagen_a_drive devolvió None")
 
