@@ -1,0 +1,60 @@
+name: TEMP - Limpiar imagenes descartadas
+
+# Workflow de diagnóstico temporal (mismo patrón que otros ya usados y
+# borrados en el proyecto, ver ROADMAP.md): correr
+# limpiar_imagenes_descartadas.py contra la cola real. Se borra después
+# de usarlo.
+
+on:
+  workflow_dispatch:
+    inputs:
+      escribir:
+        description: "true para borrar de verdad (mover a la papelera) en vez de solo listar"
+        required: true
+        default: "false"
+      limite:
+        description: "Tope de imágenes a procesar (0 = todas)"
+        required: true
+        default: "0"
+
+concurrency:
+  group: import-eventos-production
+  cancel-in-progress: false
+
+jobs:
+  limpieza:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUNBUFFERED: "1"
+
+    defaults:
+      run:
+        working-directory: import
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: import/requirements.txt
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Correr limpiar_imagenes_descartadas.py
+        env:
+          GOOGLE_SPREADSHEET_ID: ${{ secrets.GOOGLE_SPREADSHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
+          APPS_SCRIPT_SHARED_SECRET: ${{ secrets.APPS_SCRIPT_SHARED_SECRET }}
+        run: |
+          if [ "${{ github.event.inputs.escribir }}" = "true" ]; then
+            python -m src.limpiar_imagenes_descartadas --escribir --limite "${{ github.event.inputs.limite }}"
+          else
+            python -m src.limpiar_imagenes_descartadas --limite "${{ github.event.inputs.limite }}"
+          fi
