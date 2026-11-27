@@ -1698,6 +1698,10 @@ central, más chance de romper algo), se agregó
 nueva acción `borrarImagenDrive_` en `Code.gs`. Dry-run por default. Se
 puede volver a correr cada tanto en vez de resolver la causa de fondo.
 
+**Corrida real (27/11), vía workflow temporal autorizado por el
+mantenedor:** dry-run confirmó los 134 casos medidos en el Sheet;
+`--escribir` movió **134/134 a la papelera, sin errores**.
+
 ## Corrección: los borradores del Directorio se mostraban igual en el sitio (11/11)
 
 Reportado por el mantenedor al entrar a hayminga.org: los 38
