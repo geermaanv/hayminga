@@ -157,6 +157,8 @@ function doPost(e) {
       respuesta = { success: true, id: reportarEvento_(data) };
     } else if (data.accion === 'subir_imagen') {
       respuesta = { success: true, url: subirImagenADrive_(data) };
+    } else if (data.accion === 'borrar_imagen_drive') {
+      respuesta = { success: true, ok: borrarImagenDrive_(data) };
     } else if (data.accion === 'avisar_evento_publicado') {
       respuesta = { success: true, ok: avisarEventoPublicado_(data) };
     } else if (data.accion === 'enviar_resumen_directorio') {
@@ -603,6 +605,30 @@ function subirImagenADrive_(data) {
   var file = folder.createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w1000';
+}
+
+
+/**
+ * Mueve a la papelera (recuperable 30 días, no borrado permanente) un
+ * archivo de Drive por id — usado por limpiar_imagenes_descartadas.py
+ * (ver ROADMAP.md, 11/2026) para las imágenes de eventos que terminaron
+ * Estado=descartado: se suben antes de saber si son un repost/duplicado
+ * de algo ya guardado, así que una parte termina sin usarse nunca.
+ */
+function borrarImagenDrive_(data) {
+  var secreto = PropertiesService.getScriptProperties().getProperty('SUBIR_IMAGEN_SECRETO');
+  if (!secreto || data.secreto !== secreto) {
+    throw new Error('No autorizado');
+  }
+  if (!data.file_id) throw new Error('Falta file_id');
+  try {
+    DriveApp.getFileById(data.file_id).setTrashed(true);
+    return true;
+  } catch (e) {
+    // Id inválido o archivo ya borrado a mano — no es fatal, el script
+    // que llama solo lo reporta como "no se pudo" y sigue con el resto.
+    return false;
+  }
 }
 
 
