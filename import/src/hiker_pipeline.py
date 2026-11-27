@@ -254,13 +254,21 @@ def _detectar_media_type(image_bytes: bytes) -> str:
     return "image/jpeg"
 
 
-def subir_imagen_a_drive(image_bytes: bytes, media_type: str) -> str | None:
+def subir_imagen_a_drive(image_bytes: bytes, media_type: str, nombre_base: str = "evento") -> str | None:
     """El link de imagen que devuelve HikerAPI/Instagram es firmado y
     temporal — vence (confirmado en producción: 22 de 37 eventos activos
     con la imagen rota). Se sube a Drive vía Apps Script (mismo mecanismo
     que ya usa el formulario de mail/web) para tener un link propio y
     estable. Si falla, se sigue con el link de Instagram como estaba
-    antes — mejor una imagen que vence tarde que ningún evento."""
+    antes — mejor una imagen que vence tarde que ningún evento.
+
+    `nombre_base` (11/2026, reportado por el mantenedor): antes todos los
+    archivos se llamaban literalmente "evento.jpg" — Drive no dedup por
+    nombre, así que meses de corridas dejaron miles de archivos
+    indistinguibles en la carpeta. Cada archivo sigue teniendo un id único
+    (el link no cambia), esto es solo para que se puedan reconocer a
+    simple vista — se usa el shortcode del post de Instagram, ya único por
+    construcción (ver dedup por shortcode en sheets.py)."""
     apps_script_url = os.environ.get("APPS_SCRIPT_URL")
     secreto = os.environ.get("APPS_SCRIPT_SHARED_SECRET")
     if not apps_script_url or not secreto:
@@ -275,7 +283,7 @@ def subir_imagen_a_drive(image_bytes: bytes, media_type: str) -> str | None:
                 "secreto": secreto,
                 "imagen_base64": base64.b64encode(image_bytes).decode("ascii"),
                 "imagen_mime": media_type,
-                "imagen_nombre": f"evento.{ext}",
+                "imagen_nombre": f"{nombre_base}.{ext}",
             }),
             timeout=30,
         )
@@ -712,11 +720,14 @@ def procesar_post(
 
     data["imagen_url"] = post["image_url"]
 
-    image_filename = post["link"].rstrip("/").rsplit("/", 1)[-1] + ".jpg"
+    shortcode = post["link"].rstrip("/").rsplit("/", 1)[-1]
+    image_filename = shortcode + ".jpg"
     image_path = IMAGES_DIR / image_filename
     if image_path.exists():
         image_bytes_subida = image_path.read_bytes()
-        drive_url = subir_imagen_a_drive(image_bytes_subida, _detectar_media_type(image_bytes_subida))
+        drive_url = subir_imagen_a_drive(
+            image_bytes_subida, _detectar_media_type(image_bytes_subida), nombre_base=shortcode,
+        )
         if drive_url:
             data["imagen_url"] = drive_url
     data["link_promocional"] = post["link"]

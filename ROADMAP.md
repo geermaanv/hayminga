@@ -1660,6 +1660,26 @@ de 5. Movido a `hiker_pipeline.py`, después del import diario: un tope
 de 5 significa 5 de verdad, una vez por día, y se sube con datos
 reales de cuántos confirman — no de entrada.
 
+## Corrección: miles de archivos "evento.jpg" indistinguibles en Drive (27/11)
+
+Reportado por el mantenedor al mirar su Drive. `subir_imagen_a_drive()`
+(ver PATRONES.md, fix de imágenes que vencen) subía cada imagen con el
+nombre literal `evento.{ext}`, siempre — Drive no dedup por nombre, así
+que cada corrida diaria desde que existe esa función fue sumando
+archivos nuevos, todos llamados igual. No es pérdida de datos ni un
+link roto (cada archivo tiene un id de Drive único y su propio link
+estable, que es lo único que usa el sitio) — es solo que la carpeta se
+volvió inmanejable a simple vista.
+
+**Fix:** `subir_imagen_a_drive()` suma un parámetro `nombre_base`
+(default `"evento"`, para no romper compatibilidad) y los dos
+llamadores (`hiker_pipeline.py`, `reparar_imagenes.py`) ahora pasan el
+shortcode del post de Instagram — ya único por construcción, es la
+misma clave que usa el dedup de `sheets.py`. Los archivos viejos no se
+tocan (no hay forma de reconciliarlos retroactivamente con su evento
+sin re-descargarlos todos); solo cambia el nombre de los que se suban
+de acá en adelante.
+
 ## Corrección: los borradores del Directorio se mostraban igual en el sitio (11/11)
 
 Reportado por el mantenedor al entrar a hayminga.org: los 38

@@ -1615,6 +1615,44 @@ class DescartesPreIaTests(unittest.TestCase):
         self.assertEqual(hiker_pipeline._descartes_pre_ia, {})
 
 
+class SubirImagenADriveTests(unittest.TestCase):
+    """Nombre del archivo en Drive (ver ROADMAP.md, 11/2026) — reportado en
+    producción: todos los archivos se llamaban literalmente "evento.jpg",
+    indistinguibles entre sí después de meses de corridas."""
+
+    @patch("src.hiker_pipeline.requests.post")
+    @patch.dict(os.environ, {
+        "APPS_SCRIPT_URL": "https://script.google.com/x",
+        "APPS_SCRIPT_SHARED_SECRET": "shh",
+    })
+    def test_usa_nombre_base_pasado_en_vez_de_evento_fijo(self, post):
+        from src import hiker_pipeline
+
+        post.return_value = Mock(json=lambda: {"success": True, "url": "https://drive/x"})
+
+        hiker_pipeline.subir_imagen_a_drive(b"bytes", "image/png", nombre_base="ABC123xyz")
+
+        payload = json.loads(post.call_args.kwargs["data"])
+        self.assertEqual(payload["imagen_nombre"], "ABC123xyz.png")
+
+    @patch("src.hiker_pipeline.requests.post")
+    @patch.dict(os.environ, {
+        "APPS_SCRIPT_URL": "https://script.google.com/x",
+        "APPS_SCRIPT_SHARED_SECRET": "shh",
+    })
+    def test_sin_nombre_base_usa_evento_como_antes(self, post):
+        # Compatibilidad: reparar_imagenes.py cae acá si instagram_shortcode()
+        # no encuentra uno (link con formato inesperado).
+        from src import hiker_pipeline
+
+        post.return_value = Mock(json=lambda: {"success": True, "url": "https://drive/x"})
+
+        hiker_pipeline.subir_imagen_a_drive(b"bytes", "image/jpeg")
+
+        payload = json.loads(post.call_args.kwargs["data"])
+        self.assertEqual(payload["imagen_nombre"], "evento.jpg")
+
+
 class AvisarEventoPublicadoTests(unittest.TestCase):
     """Aviso por mail al organizador de que su evento ya se publicó — ver
     ROADMAP.md, 09/2026. Solo se dispara cuando HikerAPI trajo un email
