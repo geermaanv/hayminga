@@ -1680,6 +1680,24 @@ tocan (no hay forma de reconciliarlos retroactivamente con su evento
 sin re-descargarlos todos); solo cambia el nombre de los que se suban
 de acá en adelante.
 
+**La pregunta del mantenedor destapó algo más real que el nombre:**
+"¿no hay duplicados o algo así?" — sí. La imagen se sube apenas se
+extrae el evento, **antes** de que `append_events()` decida si es un
+repost/duplicado de algo ya guardado. Medido contra el Sheet real: de
+320 eventos con imagen subida, **134 (42%) terminaron
+`Estado=descartado`** — la imagen se subió igual y quedó huérfana en
+Drive, nunca usada. No sale plata extra (la descarga/extracción con IA
+ya se paga para saber si es duplicado, subir a Drive es gratis), es
+solo espacio y desorden.
+
+**Decisión (menos riesgo, no la causa de raíz):** en vez de reordenar
+`hiker_pipeline.py` para chequear duplicado antes de subir (toca lógica
+central, más chance de romper algo), se agregó
+`limpiar_imagenes_descartadas.py` — uno-off que mueve a la papelera
+(recuperable 30 días) las imágenes de filas ya `Estado=descartado`, vía
+nueva acción `borrarImagenDrive_` en `Code.gs`. Dry-run por default. Se
+puede volver a correr cada tanto en vez de resolver la causa de fondo.
+
 ## Corrección: los borradores del Directorio se mostraban igual en el sitio (11/11)
 
 Reportado por el mantenedor al entrar a hayminga.org: los 38
