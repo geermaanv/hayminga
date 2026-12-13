@@ -11,6 +11,12 @@ os.environ.setdefault("GOOGLE_SPREADSHEET_ID", "test-sheet")
 
 from src import email_intake, processor, sheets
 
+# Fecha siempre futura para tests que necesitan un evento vigente. Antes
+# había un "10/12/2026" fijo: el 11/12/2026 pasó a ser pasado, el filtro
+# de "evento ya ocurrido" lo descartó y 11 tests empezaron a fallar,
+# bloqueando email-intake.yml (corre los tests antes de procesar la cola).
+FECHA_FUTURA = (date.today() + timedelta(days=90)).strftime("%d/%m/%Y")
+
 
 class ProcessorTests(unittest.TestCase):
     def test_source_match_requires_specific_name_and_corroboration(self):
@@ -443,7 +449,7 @@ class ProcessorTests(unittest.TestCase):
         el mismo que usa hiker_pipeline.py."""
         get_raw_json.return_value = (
             '{"es_evento":true,"nombre":"Taller de Quincha",'
-            '"fecha_inicio":"10/12/2026","fecha_fin":null,'
+            '"fecha_inicio":"' + FECHA_FUTURA + '","fecha_fin":null,'
             '"anio_confirmado":true,"es_virtual":false,'
             '"provincia":"Córdoba","pais":"Argentina","confianza":"media"}'
         )
@@ -461,7 +467,7 @@ class ProcessorTests(unittest.TestCase):
     def test_confianza_baja_va_a_pendientes(self, get_raw_json):
         get_raw_json.return_value = (
             '{"es_evento":true,"nombre":"Taller de Quincha",'
-            '"fecha_inicio":"10/12/2026","fecha_fin":null,'
+            '"fecha_inicio":"' + FECHA_FUTURA + '","fecha_fin":null,'
             '"anio_confirmado":true,"es_virtual":false,'
             '"provincia":"Córdoba","pais":"Argentina","confianza":"baja"}'
         )
@@ -483,7 +489,7 @@ class ProcessorTests(unittest.TestCase):
         reportar como red de seguridad en vez de revisión manual."""
         get_raw_json.return_value = (
             '{"es_evento":true,"nombre":"Taller de Bambú",'
-            '"fecha_inicio":"10/12/2026","fecha_fin":null,'
+            '"fecha_inicio":"' + FECHA_FUTURA + '","fecha_fin":null,'
             '"anio_confirmado":true,"es_virtual":false,'
             '"provincia":null,"pais":null,"confianza":"alta"}'
         )
@@ -606,7 +612,7 @@ class CuentasEmailTests(unittest.TestCase):
 
         extraer_evento.return_value = {
             "es_evento": True, "nombre": "Taller de Bioconstrucción",
-            "fecha_inicio": "10/12/2026", "provincia": None,
+            "fecha_inicio": FECHA_FUTURA, "provincia": None,
             "direccion": None, "contacto": None, "pais": None,
             "confianza": "alta",
         }
@@ -627,7 +633,7 @@ class CuentasEmailTests(unittest.TestCase):
 
         extraer_evento.return_value = {
             "es_evento": True, "nombre": "Taller de Bioconstrucción",
-            "fecha_inicio": "10/12/2026", "provincia": "Córdoba",
+            "fecha_inicio": FECHA_FUTURA, "provincia": "Córdoba",
             "direccion": None, "contacto": None, "pais": None,
             "confianza": "alta",
         }
@@ -651,7 +657,7 @@ class CuentasEmailTests(unittest.TestCase):
 
         extraer_evento.return_value = {
             "es_evento": True, "nombre": "Taller de Bioconstrucción",
-            "fecha_inicio": "10/12/2026", "provincia": "Córdoba",
+            "fecha_inicio": FECHA_FUTURA, "provincia": "Córdoba",
             "direccion": None, "contacto": None, "pais": "Argentina",
             "confianza": "alta",
         }
@@ -673,7 +679,7 @@ class CuentasEmailTests(unittest.TestCase):
 
         extraer_evento.return_value = {
             "es_evento": True, "nombre": "Taller de Bioconstrucción",
-            "fecha_inicio": "10/12/2026", "provincia": "Córdoba",
+            "fecha_inicio": FECHA_FUTURA, "provincia": "Córdoba",
             "direccion": None, "contacto": None, "pais": "Argentina",
             "confianza": "alta",
         }
@@ -697,7 +703,7 @@ class CuentasEmailTests(unittest.TestCase):
 
         extraer_evento.return_value = {
             "es_evento": True, "nombre": "Curso Online de Permacultura",
-            "es_virtual": True, "fecha_inicio": "10/12/2026",
+            "es_virtual": True, "fecha_inicio": FECHA_FUTURA,
             "provincia": None, "direccion": None, "contacto": None,
             "pais": None, "confianza": "alta",
         }
@@ -719,7 +725,7 @@ class CuentasEmailTests(unittest.TestCase):
 
         extraer_evento.return_value = {
             "es_evento": True, "nombre": "Curso Online de Permacultura",
-            "es_virtual": True, "fecha_inicio": "10/12/2026",
+            "es_virtual": True, "fecha_inicio": FECHA_FUTURA,
             "provincia": None, "direccion": None, "contacto": None,
             "pais": None, "confianza": "alta",
         }
@@ -744,7 +750,7 @@ class CuentasEmailTests(unittest.TestCase):
 
         extraer_evento.return_value = {
             "es_evento": True, "nombre": "Bamboo Workshop",
-            "fecha_inicio": "10/12/2026", "provincia": "Córdoba",
+            "fecha_inicio": FECHA_FUTURA, "provincia": "Córdoba",
             "direccion": None, "contacto": None, "pais": "Argentina",
             "idioma": "en", "confianza": "alta",
         }
@@ -767,7 +773,7 @@ class CuentasEmailTests(unittest.TestCase):
 
         extraer_evento.return_value = {
             "es_evento": True, "nombre": "Taller de Quincha",
-            "fecha_inicio": "10/12/2026", "provincia": "Córdoba",
+            "fecha_inicio": FECHA_FUTURA, "provincia": "Córdoba",
             "direccion": None, "contacto": None, "pais": "Argentina",
             "confianza": "media",
         }
@@ -789,7 +795,7 @@ class CuentasEmailTests(unittest.TestCase):
 
         extraer_evento.return_value = {
             "es_evento": True, "nombre": "Taller de Quincha",
-            "fecha_inicio": "10/12/2026", "provincia": "Córdoba",
+            "fecha_inicio": FECHA_FUTURA, "provincia": "Córdoba",
             "direccion": None, "contacto": None, "pais": "Argentina",
             "confianza": "baja",
         }
@@ -814,7 +820,7 @@ class CuentasEmailTests(unittest.TestCase):
 
         extraer_evento.return_value = {
             "es_evento": True, "nombre": "Taller de Bambú",
-            "fecha_inicio": "10/12/2026", "provincia": None,
+            "fecha_inicio": FECHA_FUTURA, "provincia": None,
             "direccion": None, "contacto": None, "pais": None,
             "confianza": "alta",
         }
@@ -1601,7 +1607,7 @@ class DescartesPreIaTests(unittest.TestCase):
         from src import hiker_pipeline
 
         extraer_evento.return_value = {
-            "es_evento": True, "nombre": "Minga de quincha", "fecha_inicio": "10/12/2026",
+            "es_evento": True, "nombre": "Minga de quincha", "fecha_inicio": FECHA_FUTURA,
             "provincia": "Córdoba", "direccion": None, "contacto": None,
             "pais": "Argentina", "confianza": "alta",
         }
