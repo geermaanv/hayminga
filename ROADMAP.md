@@ -1680,6 +1680,70 @@ tocan (no hay forma de reconciliarlos retroactivamente con su evento
 sin re-descargarlos todos); solo cambia el nombre de los que se suban
 de acá en adelante.
 
+**La pregunta del mantenedor destapó algo más real que el nombre:**
+"¿no hay duplicados o algo así?" — sí. La imagen se sube apenas se
+extrae el evento, **antes** de que `append_events()` decida si es un
+repost/duplicado de algo ya guardado. Medido contra el Sheet real: de
+320 eventos con imagen subida, **134 (42%) terminaron
+`Estado=descartado`** — la imagen se subió igual y quedó huérfana en
+Drive, nunca usada. No sale plata extra (la descarga/extracción con IA
+ya se paga para saber si es duplicado, subir a Drive es gratis), es
+solo espacio y desorden.
+
+**Decisión (menos riesgo, no la causa de raíz):** en vez de reordenar
+`hiker_pipeline.py` para chequear duplicado antes de subir (toca lógica
+central, más chance de romper algo), se agregó
+`limpiar_imagenes_descartadas.py` — uno-off que mueve a la papelera
+(recuperable 30 días) las imágenes de filas ya `Estado=descartado`, vía
+nueva acción `borrarImagenDrive_` en `Code.gs`. Dry-run por default. Se
+puede volver a correr cada tanto en vez de resolver la causa de fondo.
+
+**Corrida real (27/11), vía workflow temporal autorizado por el
+mantenedor:** dry-run confirmó los 134 casos medidos en el Sheet;
+`--escribir` movió **134/134 a la papelera, sin errores**.
+
+## Corrección grave: el import diario llevaba 7 días sin correr (17/12)
+
+Reportado por el mantenedor: "no funciona el proceso diario". El
+workflow `import-eventos.yml` venía fallando todos los días desde el
+11/12 (runs #203 a #209, 7 corridas seguidas) en el paso "Ejecutar
+pruebas" — y como ese paso no tiene `if: always()`, el fallo saltea
+por completo "Descubrimiento por hashtag (HikerAPI)": **cero eventos
+nuevos importados durante una semana entera**, sin que nadie se
+enterara porque además el aviso de Telegram de esos días chocó con un
+`ConnectionResetError` propio (ver más abajo).
+
+**Causa real: no era un bug del pipeline, era data rot en los tests.**
+Varios tests fijaban `"fecha_inicio": "10/12/2026"` como fecha
+"futura" esperando que `procesar_post()`/`extract_event_data()`
+devolvieran un evento activo — pero ninguno de los dos aceptaba un
+`today` inyectable (al revés que `validate_event_data()`, que sí lo
+tiene desde antes). Apenas la fecha real cruzó el 10/12, el pipeline
+hizo exactamente lo que tiene que hacer (descartar un evento ya
+pasado) y los tests, que asumían que siempre iba a ser "el futuro",
+empezaron a fallar — 11 tests en `CuentasEmailTests`, `ProcessorTests`
+y `DescartesPreIaTests`.
+
+**Fix de raíz, no un parche de fecha:** se agregó el mismo parámetro
+`today: date | None = None` (default None = hoy real, cero cambio de
+comportamiento en producción) a `extract_event_data()` y
+`procesar_post()`, igual que ya tenía `validate_event_data()` — y los
+11 tests ahora inyectan una fecha fija (`today=date(2026, 12, 10)` o
+`date(2026, 9, 1)`, consistente con sus propios fixtures) en vez de
+depender del reloj real. Esto no vuelve a pasar con estos tests
+puntuales, pero el patrón (fecha "futura" a mano sin inyección) puede
+repetirse en tests nuevos — si una corrida futura vuelve a fallar
+justo en fechas, revisar primero si algún test nuevo cayó en la misma
+trampa.
+
+**Hallazgo aparte, menor pero real:** el paso "Avisar resultado por
+Telegram" también falló esos mismos días con
+`ConnectionResetError`/`requests.exceptions.ConnectionError` al llamar
+a la API de Telegram — parece transitorio (sin wrapper de reintentos,
+al revés que las llamadas a Sheets en `_con_reintentos()`), no
+investigado a fondo todavía. Si se repite, agregarle el mismo patrón
+de reintentos.
+
 ## Corrección: los borradores del Directorio se mostraban igual en el sitio (11/11)
 
 Reportado por el mantenedor al entrar a hayminga.org: los 38

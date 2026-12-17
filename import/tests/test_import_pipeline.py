@@ -452,6 +452,7 @@ class ProcessorTests(unittest.TestCase):
             event = processor.extract_event_data(
                 Path(image.name),
                 {"source": "email", "discovered_at": "2026-09-01"},
+                today=date(2026, 9, 1),
             )
 
         self.assertTrue(event["activo"])
@@ -470,6 +471,7 @@ class ProcessorTests(unittest.TestCase):
             event = processor.extract_event_data(
                 Path(image.name),
                 {"source": "email", "discovered_at": "2026-09-01"},
+                today=date(2026, 9, 1),
             )
 
         self.assertFalse(event["activo"])
@@ -492,6 +494,7 @@ class ProcessorTests(unittest.TestCase):
             event = processor.extract_event_data(
                 Path(image.name),
                 {"source": "email", "discovered_at": "2026-09-01"},
+                today=date(2026, 9, 1),
             )
 
         self.assertTrue(event["activo"])
@@ -613,7 +616,7 @@ class CuentasEmailTests(unittest.TestCase):
         post = {"link": "https://www.instagram.com/p/AAA111/", "image_url": "https://x.test/i.jpg",
                 "caption": "Taller de bioconstrucción con barro", "username": "cuenta_mx"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="México")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="México", today=date(2026, 12, 10))
 
         self.assertIsNone(evento)  # se descarta por no-argentino, pero no explota
 
@@ -636,7 +639,7 @@ class CuentasEmailTests(unittest.TestCase):
 
         # pais_cuenta dice México, pero la provincia del flyer (Córdoba,
         # Argentina) ya resolvió el país — la cuenta no debe pisarlo.
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="México")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="México", today=date(2026, 12, 10))
 
         self.assertIsNotNone(evento)
         self.assertEqual(evento["pais"], "Argentina")
@@ -659,7 +662,7 @@ class CuentasEmailTests(unittest.TestCase):
                 "caption": "Taller de barro en Córdoba, gracias @hayminga por difundir!",
                 "username": "cuenta_ar"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="", today=date(2026, 12, 10))
 
         self.assertTrue(evento["ya_taggeado_hayminga"])
 
@@ -680,7 +683,7 @@ class CuentasEmailTests(unittest.TestCase):
         post = {"link": "https://www.instagram.com/p/DDD444/", "image_url": "https://x.test/i.jpg",
                 "caption": "Taller de barro en Córdoba", "username": "cuenta_ar"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="", today=date(2026, 12, 10))
 
         self.assertFalse(evento["ya_taggeado_hayminga"])
 
@@ -705,7 +708,7 @@ class CuentasEmailTests(unittest.TestCase):
                 "caption": "Curso online de permacultura, empezá cuando quieras",
                 "username": "cuenta_sin_pais"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="", today=date(2026, 12, 10))
 
         self.assertIsNone(evento)
 
@@ -727,7 +730,7 @@ class CuentasEmailTests(unittest.TestCase):
                 "caption": "Curso online de permacultura, empezá cuando quieras",
                 "username": "cuenta_ar"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="Argentina")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="Argentina", today=date(2026, 12, 10))
 
         self.assertIsNotNone(evento)
 
@@ -751,7 +754,7 @@ class CuentasEmailTests(unittest.TestCase):
         post = {"link": "https://www.instagram.com/p/GGG777/", "image_url": "https://x.test/i.jpg",
                 "caption": "Bamboo Anatomy Workshop", "username": "cuenta_ar"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="", today=date(2026, 12, 10))
 
         self.assertIsNone(evento)
 
@@ -774,7 +777,7 @@ class CuentasEmailTests(unittest.TestCase):
         post = {"link": "https://www.instagram.com/p/HHH888/", "image_url": "https://x.test/i.jpg",
                 "caption": "Taller de quincha en Córdoba", "username": "cuenta_ar"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="", today=date(2026, 12, 10))
 
         self.assertTrue(evento["activo"])
         self.assertNotEqual(evento.get("estado"), "pendiente_confirmacion")
@@ -796,7 +799,7 @@ class CuentasEmailTests(unittest.TestCase):
         post = {"link": "https://www.instagram.com/p/III999/", "image_url": "https://x.test/i.jpg",
                 "caption": "Taller de quincha en Córdoba", "username": "cuenta_ar"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="", today=date(2026, 12, 10))
 
         self.assertFalse(evento["activo"])
         self.assertEqual(evento["estado"], "pendiente_confirmacion")
@@ -821,7 +824,7 @@ class CuentasEmailTests(unittest.TestCase):
         post = {"link": "https://www.instagram.com/p/JJJ000/", "image_url": "https://x.test/i.jpg",
                 "caption": "Taller de bambú", "username": "cuenta_ar"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="", today=date(2026, 12, 10))
 
         self.assertTrue(evento["activo"])
         self.assertEqual(evento["estado"], "confirmado")
@@ -1609,7 +1612,7 @@ class DescartesPreIaTests(unittest.TestCase):
                 "caption": "Minga de quincha en Córdoba, vení con herramientas",
                 "username": "cuenta_x"}
 
-        evento = hiker_pipeline.procesar_post(post, set())
+        evento = hiker_pipeline.procesar_post(post, set(), today=date(2026, 12, 10))
 
         self.assertIsNotNone(evento)
         self.assertEqual(hiker_pipeline._descartes_pre_ia, {})
@@ -2831,6 +2834,98 @@ class ContenidoInstagramTests(unittest.TestCase):
         _, filas = self._generar([self._evento()])
         self.assertIn("#hayminga", filas[1][8])
         self.assertIn("hayminga.org", filas[1][8])
+
+
+class LimpiarImagenesDescartadasTests(unittest.TestCase):
+    """Hallazgo del 27/11/2026 (ver ROADMAP.md): la imagen se sube a Drive
+    antes de saber si el evento es un repost/duplicado — 134 de 320
+    imágenes subidas terminaron en un Estado=descartado, nunca usadas."""
+
+    def _fila(self, estado="confirmado", nombre="Evento", img="", evento_id="x1"):
+        from src.sheets import COLUMNS
+        fila = [""] * len(COLUMNS)
+        fila[COLUMNS.index("Nombre")] = nombre
+        fila[COLUMNS.index("img")] = img
+        fila[COLUMNS.index("Id")] = evento_id
+        fila[COLUMNS.index("Estado")] = estado
+        return fila
+
+    def _service_con(self, filas):
+        service = Mock()
+        service.spreadsheets.return_value.values.return_value.get.return_value.execute.return_value = {
+            "values": filas
+        }
+        return service
+
+    def test_extrae_el_file_id_del_link_de_drive(self):
+        from src.limpiar_imagenes_descartadas import _file_id_de
+        url = "https://drive.google.com/thumbnail?id=ABC123xyz&sz=w1000"
+        self.assertEqual(_file_id_de(url), "ABC123xyz")
+
+    def test_sin_id_en_la_url_devuelve_none(self):
+        from src.limpiar_imagenes_descartadas import _file_id_de
+        self.assertIsNone(_file_id_de("https://instagram.com/p/algo/"))
+
+    def test_candidatos_solo_descartados_con_imagen_de_drive(self):
+        from src import limpiar_imagenes_descartadas as lid
+
+        service = self._service_con([
+            self._fila(estado="descartado", nombre="Repost 1",
+                       img="https://drive.google.com/thumbnail?id=FILE1&sz=w1000"),
+            self._fila(estado="confirmado", nombre="Real",
+                       img="https://drive.google.com/thumbnail?id=FILE2&sz=w1000"),
+            self._fila(estado="descartado", nombre="Sin imagen subida aún", img="https://cdninstagram.com/x.jpg"),
+            self._fila(estado="descartado", nombre="Sin imagen", img=""),
+        ])
+
+        salida = lid.candidatos(service)
+
+        self.assertEqual(len(salida), 1)
+        self.assertEqual(salida[0]["nombre"], "Repost 1")
+        self.assertEqual(salida[0]["file_id"], "FILE1")
+        self.assertEqual(salida[0]["fila"], 2)  # offset de header
+
+    @patch("src.limpiar_imagenes_descartadas.requests.post")
+    @patch.dict(os.environ, {
+        "APPS_SCRIPT_URL": "https://script.google.com/x",
+        "APPS_SCRIPT_SHARED_SECRET": "shh",
+    })
+    def test_dry_run_no_llama_a_apps_script_ni_escribe(self, post):
+        from src import limpiar_imagenes_descartadas as lid
+
+        service = self._service_con([
+            self._fila(estado="descartado", nombre="Repost 1",
+                       img="https://drive.google.com/thumbnail?id=FILE1&sz=w1000"),
+        ])
+        with patch.object(lid, "get_service", return_value=service):
+            lid.limpiar(escribir=False)
+
+        post.assert_not_called()
+        service.spreadsheets.return_value.values.return_value.update.assert_not_called()
+
+    @patch("src.limpiar_imagenes_descartadas.requests.post")
+    @patch.dict(os.environ, {
+        "APPS_SCRIPT_URL": "https://script.google.com/x",
+        "APPS_SCRIPT_SHARED_SECRET": "shh",
+    })
+    def test_escribir_borra_y_limpia_la_celda_img(self, post):
+        from src import limpiar_imagenes_descartadas as lid
+
+        post.return_value = Mock(json=lambda: {"success": True, "ok": True})
+        service = self._service_con([
+            self._fila(estado="descartado", nombre="Repost 1",
+                       img="https://drive.google.com/thumbnail?id=FILE1&sz=w1000"),
+        ])
+        with patch.object(lid, "get_service", return_value=service):
+            lid.limpiar(escribir=True)
+
+        payload = json.loads(post.call_args.kwargs["data"])
+        self.assertEqual(payload["accion"], "borrar_imagen_drive")
+        self.assertEqual(payload["file_id"], "FILE1")
+        service.spreadsheets.return_value.values.return_value.update.assert_called_once()
+        kwargs = service.spreadsheets.return_value.values.return_value.update.call_args.kwargs
+        self.assertEqual(kwargs["range"], "Eventos!M2")
+        self.assertEqual(kwargs["body"], {"values": [[""]]})
 
 
 if __name__ == "__main__":

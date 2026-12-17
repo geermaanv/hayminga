@@ -682,8 +682,14 @@ def _detectar_pais_temprana(post: dict) -> str:
 
 def procesar_post(
     post: dict, existing_links: set, cuentas_excluidas: set = frozenset(),
-    pais_cuenta: str = "",
+    pais_cuenta: str = "", today: date | None = None,
 ) -> dict | None:
+    # `today` (11/2026, ver ROADMAP.md): igual que validate_event_data, se
+    # puede inyectar para que un test con fecha fija no se vuelva "ya
+    # pasó" solo con el correr de los días reales. Default None = hoy real,
+    # cero cambio de comportamiento en producción.
+    today = today or date.today()
+
     if post.get("username") and post["username"] in cuentas_excluidas:
         _contar_descarte_pre_ia("cuenta_excluida")
         return None
@@ -742,7 +748,7 @@ def procesar_post(
     # taggeó o mencionó a @hayminga en este post, se lo agradecemos en vez
     # de pedírselo — pedir algo que ya hizo suena a que no lo vimos.
     data["ya_taggeado_hayminga"] = bool(re.search(r"(?i)[#@]hayminga\b", post.get("caption") or ""))
-    data = validate_event_data(data)
+    data = validate_event_data(data, today=today)
 
     # Última señal de país, más débil que las anteriores a propósito: es
     # del perfil de la cuenta (aplica a TODOS sus posts), no de este evento
@@ -756,7 +762,7 @@ def procesar_post(
     # pasó (ej. reposteos, posts indexados tarde). Acá no hay ambigüedad
     # como con país/idioma: si el evento ya fue, no tiene sentido revisarlo.
     fecha_relevante = data.get("fecha_fin_iso") or data.get("fecha_inicio_iso")
-    if fecha_relevante and fecha_relevante < date.today().isoformat():
+    if fecha_relevante and fecha_relevante < today.isoformat():
         return None
 
     # Los hashtags son globales (no hay forma de filtrar por país en la
