@@ -1744,6 +1744,34 @@ al revés que las llamadas a Sheets en `_con_reintentos()`), no
 investigado a fondo todavía. Si se repite, agregarle el mismo patrón
 de reintentos.
 
+**El primer intento de arreglarlo en caliente volvió a fallar — dos
+veces más, mismo patrón que ya pasó el 11/27 con `notificar_run.py`:**
+al pushear el fix de arriba a `main`, "Ejecutar pruebas" siguió
+rompiendo, ahora por `ModuleNotFoundError` — `tests/test_import_pipeline.py`
+en `main` ya traía las clases de test de `limpiar_imagenes_descartadas.py`
+(pusheadas el 27/11 junto con el resto del archivo de tests) pero el
+módulo en sí nunca se había sincronizado, porque es intencionalmente
+"solo rama" (corre vía workflow temporal, no desde ningún cron). Se
+sincronizó. Al re-disparar, encontró un segundo gap: `hiker_pipeline.py`
+en `main` ya llama a `armar_perfiles_organizadores.correr_automatico()`
+(agregado el 27/11), pero ese módulo tampoco estaba en `main` — no
+rompía el import (el `try/except` lo atrapaba), pero el piloto de
+perfiles del Directorio fallaba en silencio todos los días desde
+entonces. También sincronizado. Recién en el tercer intento (commit
+`0d0a24c`) "Ejecutar pruebas" pasó limpio y el descubrimiento por
+hashtag arrancó de verdad.
+
+**Lección, van tres veces con el mismo error:** cherry-pickear archivos
+sueltos a `main` en vez de mergear la rama completa es frágil — un
+archivo de tests que depende de un módulo, o un módulo que depende de
+otro, puede quedar en `main` sin su contraparte sin que nadie lo note
+hasta la próxima corrida de CI. Antes de dar por cerrado cualquier push
+a `main` de acá en más: correr
+`git diff --stat origin/main origin/claude/serene-wozniak-vcphye -- import/ index.html`
+y confirmar que lo que queda en el diff es solo lo esperado (`Code.gs`,
+manual; `config.json`, autocuración de `main`) — no asumir que un push
+puntual no dejó ninguna dependencia colgando.
+
 ## Corrección: los borradores del Directorio se mostraban igual en el sitio (11/11)
 
 Reportado por el mantenedor al entrar a hayminga.org: los 38
