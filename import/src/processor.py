@@ -609,14 +609,19 @@ def validate_event_data(data: dict, today: date | None = None) -> dict:
     return result
 
 
-def extract_event_data(image_path: Path, metadata: dict):
+def extract_event_data(image_path: Path, metadata: dict, today: date | None = None):
     """Retorna dict (evento extraído), None (confirmado que no es un flyer
     de evento) o RETRY (ambos proveedores fallaron, reintentar más tarde).
 
     Dos pasadas como mucho: la primera sin caption (gratis, no gasta
     SerpAPI); la segunda con el caption real del post, pero SOLO si la
     primera dio un evento real con datos flojos — así no se gasta una
-    llamada de SerpAPI en cada imagen que termina siendo basura."""
+    llamada de SerpAPI en cada imagen que termina siendo basura.
+
+    `today` (11/2026, ver ROADMAP.md): pasa derecho a validate_event_data,
+    mismo motivo que ahí — sin esto, un test con una fecha "futura" a mano
+    se vuelve pasada sola con el correr de los días reales. Default None
+    (hoy real) no cambia nada en producción."""
     _batch_state["last_failure_reason"] = ""
     image_bytes, media_type = read_image(image_path)
 
@@ -656,7 +661,7 @@ def extract_event_data(image_path: Path, metadata: dict):
     data["link_promocional"] = metadata.get("link", "")
     data["fuente"]            = metadata.get("source", "google_images")
     data["fecha_descubrimiento"] = metadata.get("discovered_at", date.today().isoformat())
-    data = validate_event_data(data)
+    data = validate_event_data(data, today=today)
 
     # Un evento automático futuro sólo se publica si la ficha indexada del
     # post coincide con la información visual. Ante cualquier duda se conserva

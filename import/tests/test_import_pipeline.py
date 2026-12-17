@@ -452,6 +452,7 @@ class ProcessorTests(unittest.TestCase):
             event = processor.extract_event_data(
                 Path(image.name),
                 {"source": "email", "discovered_at": "2026-09-01"},
+                today=date(2026, 9, 1),
             )
 
         self.assertTrue(event["activo"])
@@ -470,6 +471,7 @@ class ProcessorTests(unittest.TestCase):
             event = processor.extract_event_data(
                 Path(image.name),
                 {"source": "email", "discovered_at": "2026-09-01"},
+                today=date(2026, 9, 1),
             )
 
         self.assertFalse(event["activo"])
@@ -492,6 +494,7 @@ class ProcessorTests(unittest.TestCase):
             event = processor.extract_event_data(
                 Path(image.name),
                 {"source": "email", "discovered_at": "2026-09-01"},
+                today=date(2026, 9, 1),
             )
 
         self.assertTrue(event["activo"])
@@ -613,7 +616,7 @@ class CuentasEmailTests(unittest.TestCase):
         post = {"link": "https://www.instagram.com/p/AAA111/", "image_url": "https://x.test/i.jpg",
                 "caption": "Taller de bioconstrucción con barro", "username": "cuenta_mx"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="México")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="México", today=date(2026, 12, 10))
 
         self.assertIsNone(evento)  # se descarta por no-argentino, pero no explota
 
@@ -636,7 +639,7 @@ class CuentasEmailTests(unittest.TestCase):
 
         # pais_cuenta dice México, pero la provincia del flyer (Córdoba,
         # Argentina) ya resolvió el país — la cuenta no debe pisarlo.
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="México")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="México", today=date(2026, 12, 10))
 
         self.assertIsNotNone(evento)
         self.assertEqual(evento["pais"], "Argentina")
@@ -659,7 +662,7 @@ class CuentasEmailTests(unittest.TestCase):
                 "caption": "Taller de barro en Córdoba, gracias @hayminga por difundir!",
                 "username": "cuenta_ar"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="", today=date(2026, 12, 10))
 
         self.assertTrue(evento["ya_taggeado_hayminga"])
 
@@ -680,7 +683,7 @@ class CuentasEmailTests(unittest.TestCase):
         post = {"link": "https://www.instagram.com/p/DDD444/", "image_url": "https://x.test/i.jpg",
                 "caption": "Taller de barro en Córdoba", "username": "cuenta_ar"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="", today=date(2026, 12, 10))
 
         self.assertFalse(evento["ya_taggeado_hayminga"])
 
@@ -705,7 +708,7 @@ class CuentasEmailTests(unittest.TestCase):
                 "caption": "Curso online de permacultura, empezá cuando quieras",
                 "username": "cuenta_sin_pais"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="", today=date(2026, 12, 10))
 
         self.assertIsNone(evento)
 
@@ -727,7 +730,7 @@ class CuentasEmailTests(unittest.TestCase):
                 "caption": "Curso online de permacultura, empezá cuando quieras",
                 "username": "cuenta_ar"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="Argentina")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="Argentina", today=date(2026, 12, 10))
 
         self.assertIsNotNone(evento)
 
@@ -751,7 +754,7 @@ class CuentasEmailTests(unittest.TestCase):
         post = {"link": "https://www.instagram.com/p/GGG777/", "image_url": "https://x.test/i.jpg",
                 "caption": "Bamboo Anatomy Workshop", "username": "cuenta_ar"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="", today=date(2026, 12, 10))
 
         self.assertIsNone(evento)
 
@@ -774,7 +777,7 @@ class CuentasEmailTests(unittest.TestCase):
         post = {"link": "https://www.instagram.com/p/HHH888/", "image_url": "https://x.test/i.jpg",
                 "caption": "Taller de quincha en Córdoba", "username": "cuenta_ar"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="", today=date(2026, 12, 10))
 
         self.assertTrue(evento["activo"])
         self.assertNotEqual(evento.get("estado"), "pendiente_confirmacion")
@@ -796,7 +799,7 @@ class CuentasEmailTests(unittest.TestCase):
         post = {"link": "https://www.instagram.com/p/III999/", "image_url": "https://x.test/i.jpg",
                 "caption": "Taller de quincha en Córdoba", "username": "cuenta_ar"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="", today=date(2026, 12, 10))
 
         self.assertFalse(evento["activo"])
         self.assertEqual(evento["estado"], "pendiente_confirmacion")
@@ -821,7 +824,7 @@ class CuentasEmailTests(unittest.TestCase):
         post = {"link": "https://www.instagram.com/p/JJJ000/", "image_url": "https://x.test/i.jpg",
                 "caption": "Taller de bambú", "username": "cuenta_ar"}
 
-        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="")
+        evento = hiker_pipeline.procesar_post(post, set(), pais_cuenta="", today=date(2026, 12, 10))
 
         self.assertTrue(evento["activo"])
         self.assertEqual(evento["estado"], "confirmado")
@@ -1609,7 +1612,7 @@ class DescartesPreIaTests(unittest.TestCase):
                 "caption": "Minga de quincha en Córdoba, vení con herramientas",
                 "username": "cuenta_x"}
 
-        evento = hiker_pipeline.procesar_post(post, set())
+        evento = hiker_pipeline.procesar_post(post, set(), today=date(2026, 12, 10))
 
         self.assertIsNotNone(evento)
         self.assertEqual(hiker_pipeline._descartes_pre_ia, {})
