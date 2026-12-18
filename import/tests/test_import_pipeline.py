@@ -1533,6 +1533,93 @@ class HikerApiCostTests(unittest.TestCase):
         self.assertEqual(hiker_pipeline._errores_hikerapi[0], 0)
 
 
+class ItemG2APostTests(unittest.TestCase):
+    """/g2/hashtag/medias reemplaza a v1/top y v2/recent, dados de baja
+    por HikerAPI cuando Instagram cerró la feed de hashtags el 10/11/2026
+    (ver ROADMAP.md, 18/12). Campos confirmados con datos reales de
+    producción, no adivinados de la documentación — por eso vale la pena
+    fijarlos con tests, no solo confiar en que el mapeo quedó bien."""
+
+    def _item(self, **overrides):
+        base = {
+            "code": "ABC123",
+            "media_type": 1,
+            "image_versions2": {"candidates": [{"url": "https://cdn.example.com/foto.jpg"}]},
+            "caption": {"text": "Taller de quincha el sábado"},
+            "taken_at": 1700000000,
+            "user": {"username": "CuentaDeEjemplo"},
+        }
+        base.update(overrides)
+        return base
+
+    def test_post_foto_usa_candidates(self):
+        from src.hiker_pipeline import _item_g2_a_post
+
+        post = _item_g2_a_post(self._item())
+        self.assertEqual(post["link"], "https://www.instagram.com/p/ABC123/")
+        self.assertEqual(post["image_url"], "https://cdn.example.com/foto.jpg")
+        self.assertEqual(post["caption"], "Taller de quincha el sábado")
+        self.assertEqual(post["username"], "cuentadeejemplo")
+
+    def test_reel_sin_candidates_usa_thumbnail_del_video(self):
+        # Confirmado con datos reales (18/12/2026): un reel/clip no trae
+        # 'candidates' en image_versions2, solo el thumbnail del video en
+        # additional_candidates.first_frame.
+        from src.hiker_pipeline import _item_g2_a_post
+
+        post = _item_g2_a_post(self._item(
+            media_type=2,
+            image_versions2={
+                "additional_candidates": {
+                    "first_frame": {"url": "https://cdn.example.com/thumb_video.jpg"}
+                }
+            },
+        ))
+        self.assertEqual(post["image_url"], "https://cdn.example.com/thumb_video.jpg")
+
+    def test_sin_code_se_descarta(self):
+        from src.hiker_pipeline import _item_g2_a_post
+
+        self.assertIsNone(_item_g2_a_post(self._item(code=None)))
+
+    def test_sin_ninguna_imagen_se_descarta(self):
+        from src.hiker_pipeline import _item_g2_a_post
+
+        self.assertIsNone(_item_g2_a_post(self._item(image_versions2={})))
+
+    def test_location_se_propaga(self):
+        from src.hiker_pipeline import _item_g2_a_post
+
+        post = _item_g2_a_post(self._item(location={
+            "lat": -31.4, "lng": -58.03, "name": "Concordia, Entre Rios", "address": "",
+        }))
+        self.assertEqual(post["lat"], -31.4)
+        self.assertEqual(post["location_name"], "Concordia, Entre Rios")
+
+    @patch("src.hiker_pipeline.requests.get")
+    @patch.dict(os.environ, {"HIKERAPI_KEY": "test-key"})
+    def test_fetch_hashtag_posts_g2_descarta_items_sin_imagen(self, get):
+        from src.hiker_pipeline import fetch_hashtag_posts_g2
+
+        get.return_value = Mock(status_code=200, json=lambda: {
+            "response": {
+                "items": [
+                    self._item(code="CONIMAGEN"),
+                    self._item(code="SINIMAGEN", image_versions2={}),
+                ],
+                "more_available": True,
+            },
+            "next_page_id": "abc",
+        })
+
+        posts = fetch_hashtag_posts_g2("quincha")
+
+        self.assertEqual(len(posts), 1)
+        self.assertEqual(posts[0]["link"], "https://www.instagram.com/p/CONIMAGEN/")
+        params = get.call_args.kwargs["params"]
+        self.assertEqual(params, {"name": "quincha"})
+
+
 class DescartesPreIaTests(unittest.TestCase):
     """Regresión del hallazgo del 31/10/2026 (ver ROADMAP.md): una corrida
     real analizó 6.548 posts crudos y solo 2 llegaron a loguearse en
