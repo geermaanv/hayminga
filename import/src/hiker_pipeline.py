@@ -861,13 +861,17 @@ def run() -> int:
     # por dedup ambiguo, así que se cuenta DESPUÉS de llamarlo, no antes.
     eventos_pendientes_insertados = [0]
     fuentes_resultados = {}  # (tipo, nombre) -> hubo al menos 1 evento en esta corrida
-    # `top` reactivado (17/12/2026): v2/hashtag/medias/recent pasó de 404s
-    # intermitentes a 410 Gone persistente en los 65 hashtags configurados,
-    # dos corridas seguidas (ver ROADMAP.md) — HikerAPI dio de baja el
-    # endpoint, no es intermitencia. Esta era exactamente la red de
-    # seguridad prevista cuando se apagó `top` el 15/08 ("sigue siendo la
-    # red de seguridad si el endpoint v2 de /recent se cae o cambia").
-    USAR_TOP = True
+    # `top` confirmado muerto también (18/12/2026): no es solo /recent.
+    # Instagram cerró la feed de secciones de hashtag el 10/11/2026 y
+    # HikerAPI dio de baja TODO /v1/hashtag/medias/* y /v2/hashtag/medias/*
+    # (top, recent, clips) en consecuencia — 410 EndpointDeprecated, sin
+    # reemplazo para "recent" (ver changelog HikerAPI 1.8.4, 13/11/2026).
+    # Confirmado reactivando USAR_TOP: también 410 en los 65 hashtags, 0
+    # eventos, 76 llamadas gastadas de más para nada — se vuelve a apagar.
+    # Camino real hacia adelante: migrar a /g2/hashtag/medias (ranking por
+    # relevancia en vez de top/recent, paginado con page_id de 24hs) — no
+    # implementado todavía, ver ROADMAP.md.
+    USAR_TOP = False
 
     # Aviso al organizador por email (ver ROADMAP.md, 09/2026 y 16/09):
     # declarado ANTES del loop de hashtags porque desde 16/09 corre para

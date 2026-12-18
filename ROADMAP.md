@@ -1813,6 +1813,35 @@ volumen real — la medición de agosto (0 eventos aportados por /top en 3
 corridas) fue con `/recent` funcionando normalmente en paralelo; ahora es
 la única fuente de hashtags, así que ese dato ya no es representativo.
 
+**Actualización (18/12, mismo día):** `/top` también da 410 Gone en los
+65 hashtags — confirmado corriendo `USAR_TOP=True` en producción real (0
+eventos, 76 llamadas HikerAPI de más gastadas para nada). No es un
+problema de nuestro código ni de la cuenta de HikerAPI: **Instagram
+cerró la feed de secciones de hashtag el 10/11/2026** y HikerAPI dio de
+baja `/v1/hashtag/medias/*` y `/v2/hashtag/medias/*` (top, recent, clips
+y sus variantes `chunk`) en consecuencia — responden 410
+`EndpointDeprecated`, sin cargo, y el body del error señala a dónde ir
+(`/g2/hashtag/medias`; no hay reemplazo para el orden "recent"). Fuente:
+`hikerapi.com/changelog.md` versión 1.8.4 (13/11/2026) y el OpenAPI spec
+(`api.hikerapi.com/openapi.json`, mismo versionado), leídos directo.
+`USAR_TOP` se volvió a apagar — no tiene sentido pagar por una llamada
+que siempre devuelve 410.
+
+**Camino real hacia adelante — migrar a `/g2/hashtag/medias`:** endpoint
+nuevo, no deprecado, misma forma general (`name` + `page_id` opcional +
+`force`), pero rankea por relevancia en vez de separar top/recent — ~8
+items en la primera página, ~20 en las siguientes, `page_id` vence a las
+24hs. Pendiente antes de implementar: confirmar con una llamada real (no
+hay `HIKERAPI_KEY` en este sandbox) si el campo de imagen de un post
+foto viene como `image_versions2` (convención que sí usan otros
+endpoints de HikerAPI, ej. `/v2/story/by/id`) — el único ejemplo
+disponible en el spec muestra un item de video y un carousel, no un post
+foto standalone, así que no se pudo confirmar el campo exacto solo
+leyendo documentación. Sin esa imagen, `_item_a_post`/`_item_v2_a_post`
+descartan el post entero (mismo patrón que hoy) — hace falta el dato
+real antes de escribir el parser nuevo, para no migrar a ciegas y
+terminar en el mismo "0 eventos" por un campo mal mapeado.
+
 ## Métricas a monitorear
 
 **Ahora (F1):**
