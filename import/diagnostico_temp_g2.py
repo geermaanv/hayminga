@@ -51,8 +51,9 @@ def main() -> None:
                 if k in item
             }
             print("resumen:", json.dumps(resumen, ensure_ascii=False))
-            print(f"  item keys: {sorted(item.keys())}")
-            print(f"  user: {json.dumps(item.get('user'), ensure_ascii=False)[:300]}")
+            user = item.get("user") or {}
+            print(f"  user.username: {user.get('username')!r} user.pk: {user.get('pk')!r} "
+                  f"'username' in user: {'username' in user}")
             for campo in ("image_versions2", "thumbnail_url", "display_url"):
                 if campo in item:
                     valor = item[campo]
