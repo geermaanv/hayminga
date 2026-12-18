@@ -46,11 +46,12 @@ from src.processor import (
 )
 from src.geocodificar import geocodificar_direccion
 from src.sheets import (
-    append_events, get_service, instagram_shortcode, actualizar_fuentes_stats,
+    append_events, generate_id, get_service, instagram_shortcode, actualizar_fuentes_stats,
     cargar_cuentas_ids, cargar_cuentas_pais, cargar_cuentas_email, guardar_cuentas_ids,
     cargar_emails_directorio, cargar_posts_vistos, guardar_posts_vistos,
     SPREADSHEET_ID, SHEET_NAME,
 )
+from src.generar_seo import url_evento
 
 IMAGES_DIR = Path("images_hiker")
 
@@ -198,15 +199,36 @@ def resolver_user_id(username: str) -> int | None:
     return resp.json().get("pk")
 
 
+_EMAIL_TEXTO_RE = re.compile(r"\b([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\b")
+_DOMINIOS_EMAIL_IGNORADOS = {"hayminga.org", "ejemplo.com", "example.com", "test.com"}
+_EXTENSIONES_ARCHIVO_IGNORADAS = (".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif")
+
+
+def _extraer_email_de_texto(texto: str) -> str:
+    """Extrae el primer email válido encontrado en texto libre (bio, caption o
+    contacto), ignorando placeholders y nombres de archivos con @."""
+    if not texto:
+        return ""
+    for m in _EMAIL_TEXTO_RE.finditer(texto):
+        cand = m.group(1).strip()
+        low = cand.lower()
+        dominio = low.split("@", 1)[1]
+        if dominio in _DOMINIOS_EMAIL_IGNORADOS:
+            continue
+        if any(low.endswith(ext) for ext in _EXTENSIONES_ARCHIVO_IGNORADAS):
+            continue
+        return cand
+    return ""
+
+
 def resolver_user_id_pais_y_email(username: str) -> tuple[int | None, str, str]:
     """Igual que resolver_user_id, pero además saca dos señales que ya
     trae la misma respuesta: public_phone_country_code (país) y
-    public_email. No agrega ninguna llamada — es un solo request, antes se
-    tiraba el resto del perfil después de sacar el pk. Confirmado con
-    datos reales (16/08/2026 para país; 12/09/2026 para email): NO
-    depende de ser cuenta "Business" — cobertura parcial, pero gratis.
-    El email se usa para pedirle validación del evento al organizador por
-    mail en vez de esperar revisión manual (ver ROADMAP.md, 09/2026)."""
+    public_email (con fallback a email escrito en la biography del perfil).
+    No agrega ninguna llamada — es un solo request, antes se tiraba el resto
+    del perfil después de sacar el pk. Confirmado con datos reales
+    (16/08/2026 para país; 12/09/2026 para email): NO depende de ser cuenta
+    "Business" — cobertura parcial, pero gratis."""
     resp = _hiker_get(
         "https://api.hikerapi.com/v1/user/by/username",
         params={"username": username},
@@ -217,6 +239,8 @@ def resolver_user_id_pais_y_email(username: str) -> tuple[int | None, str, str]:
     codigo = (data.get("public_phone_country_code") or "").strip()
     pais = _pais_desde_telefono("+" + codigo) if codigo else ""
     email = (data.get("public_email") or "").strip()
+    if not email:
+        email = _extraer_email_de_texto(data.get("biography") or "")
     return data.get("pk"), pais, email
 
 
@@ -364,6 +388,7 @@ def avisar_evento_publicado(
                 "secreto": secreto,
                 "email": email,
                 "nombre": evento.get("nombre") or "",
+                "urlEvento": url_evento(evento.get("id") or ""),
                 "yaEnDirectorio": ya_en_directorio,
                 "yaTaggeado": ya_taggeado,
             }),
@@ -400,19 +425,20 @@ def _intentar_publicar_con_email(
     No hay deduplicación por cuenta: si a la misma cuenta le tocó ya un
     aviso antes (esta corrida u otra), este evento igual manda el suyo —
     cada evento nuevo es su propio aviso, a propósito."""
-    if evento.get("estado") != "pendiente_confirmacion":
+    estado = evento.get("estado")
+    if estado not in ("pendiente_confirmacion", "confirmado"):
         return
-    username = evento.get("username") or ""
-    if not username:
+    if estado == "confirmado" and not evento.get("activo"):
         return
 
-    email = email_cacheado.get(username, "")
-    if not email and resolver_si_falta:
+    username = evento.get("username") or ""
+    email = email_cacheado.get(username, "") if username else ""
+    if not email and username and resolver_si_falta:
         try:
             user_id, pais_resuelto, email_resuelto = resolver_user_id_pais_y_email(username)
         except Exception as e:
             print(f"[hiker_pipeline] @{username}: error resolviendo email — {e}")
-            return
+            user_id, pais_resuelto, email_resuelto = None, "", ""
         if user_id:
             ids_nuevos[username] = user_id
         if pais_resuelto:
@@ -422,13 +448,25 @@ def _intentar_publicar_con_email(
             email_cacheado[username] = email_resuelto
             email = email_resuelto
 
+    # Fallback gratuito: si el perfil no expone email público ni en bio,
+    # buscar un email explícito en el contacto extraído o en el caption del post.
+    if not email:
+        email = (
+            _extraer_email_de_texto(evento.get("contacto") or "")
+            or _extraer_email_de_texto(evento.get("_caption") or "")
+            or _extraer_email_de_texto(evento.get("descripcion") or "")
+        )
+
     if not email:
         return
 
-    evento["estado"] = "confirmado"
-    evento["activo"] = True
+    if estado == "pendiente_confirmacion":
+        evento["estado"] = "confirmado"
+        evento["activo"] = True
     if validaciones_enviadas[0] >= _MAX_VALIDACIONES_ORGANIZADOR_POR_CORRIDA:
         return
+    if not evento.get("id"):
+        evento["id"] = generate_id()
     ya_en_directorio = email.strip().lower() in emails_directorio
     ya_taggeado = bool(evento.get("ya_taggeado_hayminga"))
     if avisar_evento_publicado(evento, email, ya_en_directorio, ya_taggeado):
@@ -905,6 +943,7 @@ def procesar_post(
     data["fecha_descubrimiento"] = datetime.now(timezone.utc).isoformat()
     data["hashtags_post"] = " ".join(sorted(set(re.findall(r"#\w+", post.get("caption") or ""))))
     data["ya_taggeado_hayminga"] = bool(re.search(r"(?i)[#@]hayminga\b", post.get("caption") or ""))
+    data["_caption"] = post.get("caption") or ""
     data = validate_event_data(data, today=today)
 
     if not data.get("pais") and pais_cuenta:

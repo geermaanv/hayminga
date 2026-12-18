@@ -15,6 +15,9 @@ concurrency:
   group: import-eventos-production
   cancel-in-progress: false
 
+permissions:
+  contents: write
+
 jobs:
   import-events:
     runs-on: ubuntu-latest
@@ -68,6 +71,32 @@ jobs:
           APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
           APPS_SCRIPT_SHARED_SECRET: ${{ secrets.APPS_SCRIPT_SHARED_SECRET }}
         run: python -m src.hiker_pipeline
+
+      # Motor 1 (SEO programático): regenera fichas estáticas /evento/<id>/,
+      # landings /eventos/<provincia>/, sitemap.xml y robots.txt.
+      # continue-on-error: true para que un fallo acá nunca corte el import ni
+      # el aviso de Telegram.
+      - name: Generar páginas SEO y sitemap
+        continue-on-error: true
+        env:
+          GOOGLE_SPREADSHEET_ID: ${{ secrets.GOOGLE_SPREADSHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: python -m src.generar_seo
+
+      - name: Commitear páginas SEO si hubo cambios
+        continue-on-error: true
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A evento eventos sitemap.xml robots.txt
+          if git diff --cached --quiet; then
+            echo "Sin cambios en páginas SEO"
+          else
+            git commit -m "SEO: actualizar páginas de eventos y sitemap"
+            git pull --rebase origin main || true
+            git push
+          fi
 
       # La cola de mail (email_intake) se separó a su propio workflow
       # (email-intake.yml, 15/08/2026) — corre cada 3h en vez de depender

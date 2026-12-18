@@ -626,11 +626,16 @@ function avisarEventoPublicado_(data) {
   }
 
   var nombre = data.nombre || 'tu evento';
+  var urlEvento = (data.urlEvento && String(data.urlEvento).indexOf('https://hayminga.org') === 0)
+    ? String(data.urlEvento)
+    : 'https://hayminga.org';
   var partes = [
     'Hola!\n\n' +
     'Vimos que organizás "' + nombre + '" y ya lo sumamos a hayminga.org, ' +
     'el portal de eventos de bioconstrucción en Argentina:\n\n' +
-    'https://hayminga.org\n\n' +
+    urlEvento + '\n\n' +
+    'Si querés compartirlo en tus historias o por WhatsApp, ese link ya ' +
+    'muestra el flyer y los datos de tu evento.\n\n' +
     '¿Algún cambio? Respondé este mail y lo vemos.',
   ];
 

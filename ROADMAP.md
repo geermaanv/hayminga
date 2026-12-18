@@ -1953,6 +1953,19 @@ La tabla de impacto del diseño original estimaba "60-100 min → 45-90s (50-100
 
 Corregido y pusheado directo a `main` (242/242 tests). `claude/serene-wozniak-vcphye` sigue sin el pipeline v2 — el cron de `curar-fuentes.yml` y los merges de PRs solo tocan `main`, así que esa rama quedó con el código viejo de `hiker_pipeline.py`; no se sincronizó en este pase porque no fue pedido y es un cambio grande aparte.
 
+## Tráfico automático sin intervención manual: Motor 1 (SEO programático) + Motor 2 (avisos a organizadores) (18/12)
+
+Con la importación estabilizada en v2, el cuello de botella real pasó a ser visibilidad/tráfico sin depender de tareas manuales recurrentes. Se implementaron dos motores 100% automáticos en la rama `feat/seo-y-avisos-organizadores`:
+
+- **Motor 1 — SEO programático diario (`import/src/generar_seo.py` + `index.html` + `import-eventos.yml`):**
+  - `index.html` suma `meta description`, `canonical`, OpenGraph (`og:title`, `og:description`, `og:image`, `og:url`) y Twitter Card para mejorar indexación y tarjetas al compartir en WhatsApp/Instagram.
+  - `generar_seo.py` corre al final de `import-eventos.yml` (con `continue-on-error: true` para nunca frenar el import ni Telegram) y genera sin tocar `index.html`: fichas estáticas `/evento/<id>/index.html` con OpenGraph propio (normalizando URLs de Google Drive a `thumbnail?id=...&sz=w1200`) y JSON-LD `schema.org/Event`; landings `/eventos/<provincia>/index.html` y `/eventos/virtual/index.html`; `sitemap.xml` y `robots.txt`.
+  - Los eventos pasados de hasta 90 días se conservan con `noindex, follow` y banner redirigiendo a próximos eventos de esa provincia (evita 404 en links de mails viejos); los mayores a 90 días y landings vacías se limpian solos.
+- **Motor 2 — Fix de bug silencioso + más cobertura en mails automáticos (`hiker_pipeline.py` + `Code.gs`):**
+  - **Bug real corregido:** `_intentar_publicar_con_email()` salía temprano si `estado != "pendiente_confirmacion"`. Desde la introducción de `CONFIANZA_PUBLICABLE = {"alta", "media"}` (22/09), la gran mayoría de los eventos ya nacían `confirmado` y nunca disparaban el aviso al organizador (en la corrida del 18/12 fueron 7/7 confirmados directo sin aviso). Ahora avisa también a eventos `confirmado` + `activo=True` (respetando el tope duro de 10 por corrida y excluyendo `descartado`).
+  - **Más cobertura de emails gratis (0 llamadas extra):** `resolver_user_id_pais_y_email()` cae a regex sobre `biography` si `public_email` viene vacío, y `_intentar_publicar_con_email()` cae a email en `contacto` / `caption` / `descripcion` sin ensuciar la caché de cuenta.
+  - **Link directo al evento:** se asigna `evento["id"]` antes del aviso (el mismo `Id` que guarda `sheets.py` y publica `generar_seo.py`) y se manda `urlEvento` (`https://hayminga.org/evento/<id>/`) a Apps Script (`Code.gs`, backward-compatible con fallback a la home hasta desplegar la nueva versión en `script.google.com`) con invitación a compartir el link en historias/WhatsApp.
+
 ## Métricas a monitorear
 
 **Ahora (F1):**
