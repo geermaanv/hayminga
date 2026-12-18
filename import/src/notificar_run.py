@@ -14,7 +14,7 @@ from pathlib import Path
 
 import requests
 
-from .sheets import COLUMNS, DIRECTORIO_SHEET_NAME, SHEET_NAME, SPREADSHEET_ID, get_service
+from .sheets import COLUMNS, DIRECTORIO_SHEET_NAME, SHEET_NAME, SPREADSHEET_ID, _con_reintentos, get_service
 
 RESUMEN_PATH = Path("run_summary.json")
 _DIRECTORIO_COL_ESTADO = 13  # N: Id..FechaRechazo, ver DIRECTORIO_HEADERS en Code.gs
@@ -102,6 +102,21 @@ def armar_mensaje(estado_job: str) -> str:
                 f"⚠️ {errores}/{llamadas} llamadas a HikerAPI fallaron con 401 "
                 f"Unauthorized — revisar HIKERAPI_KEY, no es un día sin eventos"
             )
+        # Real incidente: Instagram cerró la feed de hashtags el 10/11/2026
+        # y durante 38 días nada avisó — cada hashtag fallaba con 410 (no
+        # 401, así que el chequeo de arriba no lo veía), y el job seguía
+        # terminando "success". curar_fuentes.py terminó podando config.json
+        # de 65 a 38 hashtags creyendo que no aportaban (ver ROADMAP.md,
+        # 18/12). Mismo criterio que el aviso de 401: avisar fuerte cuando
+        # la mayoría de los hashtags de la corrida fallan, no solo loguearlo.
+        hashtags_totales = resumen.get("hashtags_totales", 0)
+        hashtags_fallidos = resumen.get("hashtags_fallidos", 0)
+        if hashtags_totales and hashtags_fallidos >= hashtags_totales / 2:
+            lineas.append(
+                f"⚠️ {hashtags_fallidos}/{hashtags_totales} hashtags fallaron al "
+                f"consultar HikerAPI (incluso tras reintentar) — probable caída del "
+                f"endpoint de hashtags, no un día sin eventos"
+            )
         error_cuentas = resumen.get("error_cuentas_seguidas") or ""
         if error_cuentas:
             lineas.append(f"Sección cuentas seguidas CAYÓ: {error_cuentas[:120]}")
@@ -146,14 +161,23 @@ def notificar():
     chat_id = os.environ["TELEGRAM_CHAT_ID"]
     mensaje = armar_mensaje(os.environ.get("ESTADO_JOB", "desconocido"))
     print(mensaje)
-    resp = requests.post(
-        f"https://api.telegram.org/bot{token}/sendMessage",
-        # Sin parse_mode a propósito: el Markdown de Telegram rompe con
-        # nombres de evento que traen guiones bajos o asteriscos.
-        json={"chat_id": chat_id, "text": mensaje, "disable_web_page_preview": True},
-        timeout=30,
-    )
-    resp.raise_for_status()
+
+    def _enviar():
+        resp = requests.post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            # Sin parse_mode a propósito: el Markdown de Telegram rompe con
+            # nombres de evento que traen guiones bajos o asteriscos.
+            json={"chat_id": chat_id, "text": mensaje, "disable_web_page_preview": True},
+            timeout=30,
+        )
+        resp.raise_for_status()
+
+    # Reintentos (18/12/2026, ver ROADMAP.md): se vieron ConnectionResetError
+    # intermitentes justo mandando este aviso — mismo patrón ya usado para
+    # Sheets (_con_reintentos). Sin esto, un corte de red puntual deja al
+    # mantenedor sin ningún aviso ese día, aunque el pipeline haya corrido
+    # bien.
+    _con_reintentos(_enviar)
 
 
 if __name__ == "__main__":

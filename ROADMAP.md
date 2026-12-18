@@ -1827,20 +1827,89 @@ y sus variantes `chunk`) en consecuencia — responden 410
 `USAR_TOP` se volvió a apagar — no tiene sentido pagar por una llamada
 que siempre devuelve 410.
 
-**Camino real hacia adelante — migrar a `/g2/hashtag/medias`:** endpoint
-nuevo, no deprecado, misma forma general (`name` + `page_id` opcional +
-`force`), pero rankea por relevancia en vez de separar top/recent — ~8
-items en la primera página, ~20 en las siguientes, `page_id` vence a las
-24hs. Pendiente antes de implementar: confirmar con una llamada real (no
-hay `HIKERAPI_KEY` en este sandbox) si el campo de imagen de un post
-foto viene como `image_versions2` (convención que sí usan otros
-endpoints de HikerAPI, ej. `/v2/story/by/id`) — el único ejemplo
-disponible en el spec muestra un item de video y un carousel, no un post
-foto standalone, así que no se pudo confirmar el campo exacto solo
-leyendo documentación. Sin esa imagen, `_item_a_post`/`_item_v2_a_post`
-descartan el post entero (mismo patrón que hoy) — hace falta el dato
-real antes de escribir el parser nuevo, para no migrar a ciegas y
-terminar en el mismo "0 eventos" por un campo mal mapeado.
+**Migración a `/g2/hashtag/medias` (18/12, mismo día):** antes de
+escribir el parser se corrió un workflow de diagnóstico temporal contra
+2 hashtags reales para confirmar el formato de respuesta (no hay
+`HIKERAPI_KEY` en este sandbox). Confirmado con datos reales:
+- Un post foto o carousel trae la imagen en
+  `image_versions2.candidates[0].url`, igual que el `_item_v2_a_post`
+  viejo.
+- Un reel/clip (la mayoría de lo que trae este endpoint) **no** trae
+  `candidates` ahí — solo el thumbnail del video en
+  `image_versions2.additional_candidates.first_frame.url`. Sin este
+  fallback, casi todo se hubiera descartado por "sin imagen" y el
+  síntoma habría sido el mismo "0 eventos" que con /recent y /top.
+- `user.username` sí viene, en minúsculas vía `.lower()` como siempre.
+- Solo se pide la primera página (~8 posts) — no se pagina con
+  `page_id`: paginar multiplicaría el costo por hashtag sin medir antes
+  si la segunda página aporta eventos nuevos (mismo criterio que llevó a
+  apagar `/top` en agosto). Revisar más adelante si hace falta.
+
+Implementado: `fetch_hashtag_posts_g2()` + `_item_g2_a_post()`
+reemplazan por completo a `fetch_hashtag_posts_recent`/
+`fetch_hashtag_posts`/`_item_v2_a_post` (borrados, no hay escenario en
+que vuelvan — Instagram cerró la feed para todo el mundo, no es algo
+que HikerAPI pueda revertir). 6 tests nuevos cubren el parser
+(`ItemG2APostTests`) con las formas reales confirmadas (foto, reel,
+sin imagen, sin code). Workflow y script de diagnóstico borrados
+después de usarlos (mismo patrón que otros diagnósticos temporales del
+proyecto).
+
+**Daño colateral real, encontrado por una segunda revisión externa
+(Antigravity, con acceso de solo lectura al repo) — y confirmado contra
+el repo antes de actuar:** durante los 38 días que el canal de hashtags
+estuvo en cero (10/11-18/12), cada hashtag fallaba con 410, pero
+`hiker_pipeline.py` igual registraba `fuentes_resultados[("hashtag",
+h)] = False` en cada error — indistinguible de "se consultó bien y no
+había nada". `curar_fuentes.py` interpretó eso como 65 hashtags sin
+aportar nada durante semanas y podó `config.json` de 65 a 38 en 4
+corridas reales (`fa2d83e`, `6317db5`, `6a50201`, `6236ccf`, 28/11-02/12
+— verificado comparando el estado de `hashtags` en cada commit, no solo
+el diff de líneas). Se perdieron hashtags genuinamente valiosos que no
+tenían nada de malo: `bioconstruccionargentina`, `construccionnatural`,
+`arquitecturanatural`, `casasdebarro`, `construirconbarro`, `woodframe`,
+`biowoodframe`, `viviendasustentable`, entre otros — confirmado que
+siguen ausentes del `config.json` actual (otras altas posteriores
+repusieron el conteo a 65, pero con hashtags distintos, no estos).
+Encima, cada 410 marcaba `fallo_recent/fallo=True` y el código reintentaba
+los ~65 hashtags una segunda vez en la misma corrida, duplicando el
+gasto de HikerAPI para nada cuando el problema era del endpoint, no de
+cada hashtag. Y como `_errores_hikerapi` solo cuenta 401 (no 410), y
+`notificar_run.py` nunca revisaba si el canal de hashtags volvía 0
+posts, el aviso de Telegram salió "success" los 38 días — nada avisó
+hasta que el mantenedor preguntó por qué seguía habiendo pocos eventos.
+
+**Fix (circuit breaker):** si, incluso después del reintento, la mitad
+o más de los hashtags de la corrida terminaron en error, se asume caída
+del endpoint (no de cada hashtag) y esas entradas se excluyen de
+`fuentes_resultados` antes de `actualizar_fuentes_stats` — no
+contaminan el contador de `IntentosSinHit`. Se agrega también
+`hashtags_totales`/`hashtags_fallidos` a `run_summary.json` y una
+alerta en el mensaje de Telegram cuando eso pasa (mismo criterio que la
+alerta ya existente para 401). Nota: esto no reemplaza el fix del
+02/11 (un hashtag puntual que siempre tira error sigue entrando a
+`fuentes_resultados` para poder darse de baja sola con el tiempo) — solo
+corta el caso de que *todos* fallen a la vez.
+
+**Pendiente, no hecho todavía (requiere escribir en el Sheet/config.json
+de producción, pedir autorización antes de correr):** restaurar en
+`config.json` los hashtags perdidos por este incidente, y correr
+`resetear_fuentes_stats.py` para limpiar los `IntentosSinHit` inflados
+por 38 días de falsos negativos (afecta a todos los hashtags, no solo a
+los que llegaron a borrarse).
+
+**Fix adicional, mismo día:** `notificar_run.notificar()` no tenía
+reintentos al mandar el aviso de Telegram — un `ConnectionResetError`
+puntual (se vio en los logs de la caída del 11-17/12) dejaba al
+mantenedor sin ningún aviso ese día, aunque el pipeline hubiera corrido
+bien. Envuelto con el mismo `_con_reintentos()` que ya usa `sheets.py`
+(3 intentos, 2s de espera).
+
+**Workflows de diagnóstico temporal sin borrar, pendiente de limpieza
+(hallazgo de la misma revisión externa):** `_test-actualizar-perfil.yml`,
+`_test-corregir-duplicados.yml`, `_test-corregir-duplicados2.yml` en
+`.github/workflows/` — a confirmar que ya cumplieron su función antes
+de borrarlos.
 
 ## Métricas a monitorear
 

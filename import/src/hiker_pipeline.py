@@ -122,61 +122,58 @@ def _item_a_post(item: dict) -> dict | None:
     }
 
 
-def _item_v2_a_post(media: dict) -> dict | None:
-    code = media.get("code")
-    candidatos = (media.get("image_versions2") or {}).get("candidates") or []
-    image_url = candidatos[0]["url"] if candidatos else ""
+def fetch_hashtag_posts_g2(hashtag: str) -> list[dict]:
+    """Reemplaza a los viejos fetch_hashtag_posts_recent/fetch_hashtag_posts
+    (v1/top y v2/recent) — ambos quedaron en 410 Gone de forma permanente
+    cuando Instagram cerró la feed de secciones de hashtag el 10/11/2026
+    (confirmado por HikerAPI, no es intermitencia: ver ROADMAP.md,
+    18/12). /g2/hashtag/medias es el reemplazo que da HikerAPI: rankea
+    por relevancia en vez de separar top/recent. Se pide solo la primera
+    página (~8 posts) — no se pagina con page_id: paginar multiplicaría
+    el costo por hashtag sin medir antes si la segunda página realmente
+    aporta eventos nuevos (mismo criterio que llevó a apagar /top en
+    agosto). Revisar si hace falta más adelante."""
+    resp = _hiker_get(
+        "https://api.hikerapi.com/g2/hashtag/medias",
+        params={"name": hashtag},
+        timeout=30,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    items = ((data.get("response") or {}).get("items")) or []
+    return [p for item in items if (p := _item_g2_a_post(item))]
+
+
+def _item_g2_a_post(item: dict) -> dict | None:
+    """Como _item_v2_a_post, pero para /g2/hashtag/medias. Confirmado
+    con datos reales (18/12/2026, ver ROADMAP.md): un post foto o
+    carousel trae su imagen en image_versions2.candidates, igual que
+    antes; un reel/clip no trae 'candidates' ahí, solo el thumbnail del
+    video en image_versions2.additional_candidates.first_frame — sin
+    este fallback, todo reel/clip (la mayoría de lo que trae este
+    endpoint) se descartaría por falta de imagen."""
+    code = item.get("code")
+    image_versions2 = item.get("image_versions2") or {}
+    candidatos = image_versions2.get("candidates") or []
+    if candidatos:
+        image_url = candidatos[0].get("url") or ""
+    else:
+        primer_frame = (image_versions2.get("additional_candidates") or {}).get("first_frame") or {}
+        image_url = primer_frame.get("url") or ""
     if not code or not image_url:
         return None
-    location = media.get("location") or {}
+    location = item.get("location") or {}
     return {
         "link": f"https://www.instagram.com/p/{code}/",
         "image_url": image_url,
-        "caption": (media.get("caption") or {}).get("text") or "",
-        "taken_at_ts": media.get("taken_at"),
+        "caption": (item.get("caption") or {}).get("text") or "",
+        "taken_at_ts": item.get("taken_at"),
         "lat": location.get("lat"),
         "lng": location.get("lng"),
         "location_name": location.get("name") or "",
         "location_address": location.get("address") or "",
-        "username": ((media.get("user") or {}).get("username") or "").lower(),
+        "username": ((item.get("user") or {}).get("username") or "").lower(),
     }
-
-
-def fetch_hashtag_posts_recent(hashtag: str, amount: int = 30) -> list[dict]:
-    """v1/hashtag/medias/recent devuelve siempre [] (esa pestaña de
-    Instagram está más restringida ahí), pero v2 sí funciona y trae
-    contenido genuinamente reciente (confirmado: posts de 1-3 días) —
-    a diferencia de /top que mezcla popularidad histórica con lo nuevo."""
-    resp = _hiker_get(
-        "https://api.hikerapi.com/v2/hashtag/medias/recent",
-        params={"name": hashtag, "amount": amount},
-        timeout=30,
-    )
-    resp.raise_for_status()
-    data = resp.json()
-    sections = ((data.get("response") or {}).get("sections")) or []
-    posts = []
-    for section in sections:
-        medias = (section.get("layout_content") or {}).get("medias") or []
-        for m in medias:
-            post = _item_v2_a_post(m.get("media") or {})
-            if post:
-                posts.append(post)
-    return posts
-
-
-def fetch_hashtag_posts(hashtag: str, amount: int = 30) -> list[dict]:
-    # hashtag/medias/recent devuelve siempre [] (esa pestaña de Instagram
-    # está más restringida); hashtag/medias/top sí trae datos reales.
-    resp = _hiker_get(
-        "https://api.hikerapi.com/v1/hashtag/medias/top",
-        params={"name": hashtag, "amount": amount},
-        timeout=30,
-    )
-    resp.raise_for_status()
-    data = resp.json()
-    items = data if isinstance(data, list) else data.get("items", [])
-    return [p for item in items if (p := _item_a_post(item))]
 
 
 def resolver_user_id(username: str) -> int | None:
@@ -861,17 +858,7 @@ def run() -> int:
     # por dedup ambiguo, así que se cuenta DESPUÉS de llamarlo, no antes.
     eventos_pendientes_insertados = [0]
     fuentes_resultados = {}  # (tipo, nombre) -> hubo al menos 1 evento en esta corrida
-    # `top` confirmado muerto también (18/12/2026): no es solo /recent.
-    # Instagram cerró la feed de secciones de hashtag el 10/11/2026 y
-    # HikerAPI dio de baja TODO /v1/hashtag/medias/* y /v2/hashtag/medias/*
-    # (top, recent, clips) en consecuencia — 410 EndpointDeprecated, sin
-    # reemplazo para "recent" (ver changelog HikerAPI 1.8.4, 13/11/2026).
-    # Confirmado reactivando USAR_TOP: también 410 en los 65 hashtags, 0
-    # eventos, 76 llamadas gastadas de más para nada — se vuelve a apagar.
-    # Camino real hacia adelante: migrar a /g2/hashtag/medias (ranking por
-    # relevancia en vez de top/recent, paginado con page_id de 24hs) — no
-    # implementado todavía, ver ROADMAP.md.
-    USAR_TOP = False
+    posts_hashtags_totales = [0]  # para el resumen de Telegram
 
     # Aviso al organizador por email (ver ROADMAP.md, 09/2026 y 16/09):
     # declarado ANTES del loop de hashtags porque desde 16/09 corre para
@@ -893,38 +880,19 @@ def run() -> int:
         print(f"[hiker_pipeline] error leyendo caches de cuentas/Directorio — {e}")
         ids_cacheados, pais_cacheado, email_cacheado, emails_directorio = {}, {}, {}, set()
 
-    atribucion = {"posts_recent": 0, "posts_top": 0, "solo_en_recent": 0, "eventos_solo_recent": 0}
-
     def _procesar_hashtag(hashtag: str) -> bool:
-        """Devuelve True si falló el fetch de 'recent' — para poder
-        reintentarlo una vez al final de la corrida (ver ROADMAP.md,
-        01/11: una corrida real tiró 404 en 13 de 75 hashtags,
-        incluidos #bioconstruccion y #minga, que llevan meses andando
-        bien — no es que el hashtag no exista, parece intermitencia
-        de HikerAPI que para la próxima consulta ya se resuelve sola)."""
-        posts = []
-        shortcodes_recent = set()
-        shortcodes_top = set()
-        fallo_recent = False
+        """Devuelve True si falló el fetch — para poder reintentarlo una
+        vez al final de la corrida (ver ROADMAP.md, 01/11: una corrida
+        real tiró 404 en 13 de 75 hashtags, incluidos #bioconstruccion y
+        #minga, que llevan meses andando bien — no es que el hashtag no
+        exista, parece intermitencia de HikerAPI que para la próxima
+        consulta ya se resuelve sola)."""
         try:
-            posts_recent = fetch_hashtag_posts_recent(hashtag)
-            shortcodes_recent = {instagram_shortcode(p["link"]) for p in posts_recent}
-            atribucion["posts_recent"] += len(posts_recent)
-            posts.extend(posts_recent)
+            posts = fetch_hashtag_posts_g2(hashtag)
         except Exception as e:
-            print(f"[hiker_pipeline] #{hashtag} (recent): error consultando HikerAPI — {e}")
-            fallo_recent = True
-        if USAR_TOP:
-            try:
-                posts_top = fetch_hashtag_posts(hashtag)
-                atribucion["posts_top"] += len(posts_top)
-                shortcodes_top = {instagram_shortcode(p["link"]) for p in posts_top}
-                atribucion["solo_en_recent"] += len(shortcodes_recent - shortcodes_top)
-                posts.extend(posts_top)
-            except Exception as e:
-                print(f"[hiker_pipeline] #{hashtag} (top): error consultando HikerAPI — {e}")
-        else:
-            atribucion["solo_en_recent"] += len(shortcodes_recent)
+            print(f"[hiker_pipeline] #{hashtag}: error consultando HikerAPI — {e}")
+            fuentes_resultados[("hashtag", hashtag)] = False
+            return True
         # Se registra el intento (como "sin hit") ANTES del corte por
         # "sin posts" — si no, un hashtag que siempre tira error (ej. 404
         # por no existir en Instagram) nunca entra a fuentes_resultados y
@@ -933,8 +901,9 @@ def run() -> int:
         # 02/11 — hallazgo real: 10 hashtags con 404 persistente, dos
         # corridas seguidas, nunca iban a ser detectados).
         fuentes_resultados[("hashtag", hashtag)] = False
+        posts_hashtags_totales[0] += len(posts)
         if not posts:
-            return fallo_recent
+            return False
         print(f"[hiker_pipeline] #{hashtag}: {len(posts)} post(s)")
 
         eventos_hashtag = []
@@ -960,8 +929,6 @@ def run() -> int:
                 )
                 eventos_hashtag.append(evento)
                 shortcode = instagram_shortcode(post["link"])
-                if shortcode in shortcodes_recent and shortcode not in shortcodes_top:
-                    atribucion["eventos_solo_recent"] += 1
                 existing_links.add(post["link"])
                 existing_links.add(shortcode)
                 fuentes_resultados[("hashtag", hashtag)] = True
@@ -979,14 +946,34 @@ def run() -> int:
                 )
             except Exception as e:
                 print(f"[hiker_pipeline] #{hashtag}: error guardando en el Sheet — {e}")
-        return fallo_recent
+        return False
 
     hashtags_con_error = [h for h in hashtags if _procesar_hashtag(h)]
+    hashtags_fallidos_final = set()
     if hashtags_con_error:
         print(f"[hiker_pipeline] reintentando {len(hashtags_con_error)} hashtag(s) con error: {', '.join(hashtags_con_error)}")
         for hashtag in hashtags_con_error:
             if _procesar_hashtag(hashtag):
                 print(f"[hiker_pipeline] #{hashtag}: falló también en el reintento")
+                hashtags_fallidos_final.add(hashtag)
+
+    # Circuit breaker (18/12/2026, ver ROADMAP.md): cuando Instagram cerró
+    # la feed de hashtags el 10/11, CADA uno de los 65 hashtags tiró error
+    # en todas las corridas siguientes, y como cada error igual se registra
+    # en fuentes_resultados como "sin hit" (necesario para el caso de un
+    # hashtag puntual muerto, ver 02/11 abajo), curar_fuentes.py terminó
+    # podando config.json de 65 a 38 en 4 corridas (28/11-02/12) — eventos
+    # valiosos perdidos por una falla de infraestructura, no porque esos
+    # hashtags realmente dejaran de aportar. Si la mayoría de los hashtags
+    # de esta corrida terminaron en error (incluso después del reintento),
+    # es un problema del endpoint, no de cada hashtag — se descartan esas
+    # entradas antes de actualizar FuentesStats para no repetir el daño.
+    if hashtags and len(hashtags_fallidos_final) >= len(hashtags) / 2:
+        print(f"[hiker_pipeline] {len(hashtags_fallidos_final)}/{len(hashtags)} hashtags "
+              f"fallaron incluso tras reintentar — probable caída del endpoint, no se "
+              f"actualiza FuentesStats para esos hashtags esta corrida")
+        for hashtag in hashtags_fallidos_final:
+            fuentes_resultados.pop(("hashtag", hashtag), None)
 
     # Timeline real de cuentas ya conocidas de organizadores argentinos —
     # a diferencia de los hashtags, no compite por popularidad global, así
@@ -1076,14 +1063,7 @@ def run() -> int:
     total_descartes_pre_ia = sum(_descartes_pre_ia.values())
     desglose = ", ".join(f"{razon}: {n}" for razon, n in sorted(_descartes_pre_ia.items(), key=lambda kv: -kv[1]))
     print(f"[hiker_pipeline] {total_descartes_pre_ia} post(s) descartado(s) antes de la IA — {desglose or 'ninguno'}")
-    atribucion["top_activo"] = USAR_TOP
-    if USAR_TOP:
-        print(f"[hiker_pipeline] atribución hashtags — recent: {atribucion['posts_recent']} post(s), "
-              f"top: {atribucion['posts_top']} post(s), solo en recent: {atribucion['solo_en_recent']}, "
-              f"eventos que solo recent trajo: {atribucion['eventos_solo_recent']}")
-    else:
-        print(f"[hiker_pipeline] hashtags — recent: {atribucion['posts_recent']} post(s) "
-              f"(top apagado, ver ROADMAP.md Etapa 9.6)")
+    print(f"[hiker_pipeline] hashtags (/g2/hashtag/medias): {posts_hashtags_totales[0]} post(s)")
 
     # Resumen para el paso de notificación del workflow (corre con if: always(),
     # así que si el pipeline se muere antes de esta línea el archivo no existe
@@ -1093,7 +1073,9 @@ def run() -> int:
             "eventos_insertados": inserted,
             "eventos_pendientes_insertados": eventos_pendientes_insertados[0],
             "error_cuentas_seguidas": error_cuentas,
-            "atribucion": atribucion,
+            "posts_hashtags_totales": posts_hashtags_totales[0],
+            "hashtags_totales": len(hashtags),
+            "hashtags_fallidos": len(hashtags_fallidos_final),
             "llamadas_hikerapi": _llamadas_hikerapi[0],
             "errores_hikerapi": _errores_hikerapi[0],
             "descartes_pre_ia": dict(_descartes_pre_ia),
