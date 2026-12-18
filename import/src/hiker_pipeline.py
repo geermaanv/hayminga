@@ -243,23 +243,38 @@ def fetch_user_posts(username: str, amount: int = 12, user_id: int | None = None
     return [p for item in items if (p := _item_a_post(item))]
 
 
-def fetch_tagged_posts(username: str = "hayminga", amount: int = 20, user_id: int | None = None) -> list[dict]:
-    """Trae posts públicos donde etiquetaron a `@hayminga` (/v1/user/tag/medias).
+def fetch_tagged_posts(username: str = "hayminga", user_id: int | None = None) -> list[dict]:
+    """Trae posts públicos donde etiquetaron a `@hayminga` (/v2/user/tag/medias).
     1 sola llamada por corrida (con `user_id` cacheado en CuentasIds), inmune a
     cambios del endpoint de hashtags y cumple el CTA de todos los mails
-    ("etiquetá a @hayminga para que lo levantemos automático")."""
+    ("etiquetá a @hayminga para que lo levantemos automático").
+
+    Corrección (18/12/2026, ver ROADMAP.md): la primera versión apuntaba a
+    /v1/user/tag/medias, que resultó estar deprecado (410 Gone en la primera
+    corrida real en producción). Confirmado con datos reales contra /v2: (1)
+    no acepta `amount` (parámetro ignorado por la API, solo pagina con
+    page_id); (2) el shape del item es el mismo que /g2/hashtag/medias
+    (caption como dict, taken_at no taken_at_ts, image_versions2.candidates
+    o .additional_candidates.first_frame para reels) — por eso usa
+    _item_g2_a_post, no _item_a_post; (3) la API devuelve 404
+    "Entries not found" cuando la cuenta simplemente no tiene ningún post
+    etiquetado todavía (caso normal para @hayminga, que es nueva) — no es un
+    error, se trata como 0 resultados."""
     if user_id is None:
         user_id = resolver_user_id(username)
     if not user_id:
         return []
     resp = _hiker_get(
-        "https://api.hikerapi.com/v1/user/tag/medias",
-        params={"user_id": user_id, "amount": amount},
+        "https://api.hikerapi.com/v2/user/tag/medias",
+        params={"user_id": user_id},
         timeout=30,
     )
+    if resp.status_code == 404:
+        return []
     resp.raise_for_status()
-    items = resp.json()
-    items = items if isinstance(items, list) else (items.get("items") or [])
+    data = resp.json()
+    items = ((data.get("response") or {}).get("items")) or []
+    return [p for item in items if (p := _item_g2_a_post(item))]
     return [p for item in items if (p := _item_a_post(item))]
 
 

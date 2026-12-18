@@ -306,19 +306,45 @@ class ConcurrencyAndRunV2Tests(unittest.TestCase):
 class TaggedPostsHaymingaTests(unittest.TestCase):
     @patch.dict(os.environ, {"HIKERAPI_KEY": "test-key"})
     @patch("src.hiker_pipeline.requests.get")
-    def test_fetch_tagged_posts_con_user_id_cacheado_y_payload_dict(self, mock_get):
+    def test_fetch_tagged_posts_usa_v2_y_shape_g2(self, mock_get):
+        # Shape real confirmado en producción (18/12/2026, ver ROADMAP.md):
+        # /v2/user/tag/medias devuelve el mismo envoltorio y forma de item
+        # que /g2/hashtag/medias, no la de /v1/user/medias.
         resp = MagicMock(status_code=200)
         resp.json.return_value = {
-            "items": [
-                {"code": "TAG1", "thumbnail_url": "https://img/tag1.jpg", "caption_text": "Taller @hayminga"}
-            ]
+            "response": {
+                "items": [
+                    {
+                        "code": "TAG1",
+                        "media_type": 1,
+                        "caption": {"text": "Taller @hayminga"},
+                        "taken_at": 1734500000,
+                        "image_versions2": {"candidates": [{"url": "https://img/tag1.jpg"}]},
+                        "user": {"username": "organizador"},
+                    }
+                ]
+            },
+            "next_page_id": None,
         }
         mock_get.return_value = resp
         posts = hiker_pipeline.fetch_tagged_posts("hayminga", user_id=777)
         self.assertEqual(len(posts), 1)
         self.assertEqual(posts[0]["link"], "https://www.instagram.com/p/TAG1/")
-        self.assertIn("/v1/user/tag/medias", mock_get.call_args.args[0])
-        self.assertEqual(mock_get.call_args.kwargs["params"]["user_id"], 777)
+        self.assertEqual(posts[0]["image_url"], "https://img/tag1.jpg")
+        self.assertIn("/v2/user/tag/medias", mock_get.call_args.args[0])
+        self.assertEqual(mock_get.call_args.kwargs["params"], {"user_id": 777})
+
+    @patch.dict(os.environ, {"HIKERAPI_KEY": "test-key"})
+    @patch("src.hiker_pipeline.requests.get")
+    def test_fetch_tagged_posts_404_es_cero_resultados_no_error(self, mock_get):
+        # Confirmado en producción (18/12/2026): HikerAPI devuelve 404
+        # "Entries not found" cuando la cuenta no tiene ningún post
+        # etiquetado todavía — no es una falla del endpoint.
+        resp = MagicMock(status_code=404)
+        resp.json.return_value = {"detail": "Entries not found", "exc_type": "NotFoundError"}
+        mock_get.return_value = resp
+        posts = hiker_pipeline.fetch_tagged_posts("hayminga", user_id=777)
+        self.assertEqual(posts, [])
 
     def test_run_descubre_posts_etiquetados_a_hayminga_sin_ensuciar_fuentes_stats(self):
         post_tag = {

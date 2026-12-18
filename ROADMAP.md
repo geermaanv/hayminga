@@ -1938,7 +1938,20 @@ Construido sobre `main` actualizado (`bc64866`, ya con la migración real a `/g2
 - **Canal de etiquetas a `@hayminga` (`fetch_tagged_posts`, `/v1/user/tag/medias`):** 1 sola llamada por corrida (con `user_id` cacheado en `CuentasIds`), inmune a cambios del endpoint de hashtags y cumple el CTA de todos los mails ("etiquetá a `@hayminga`"). Los posts entran con `fuente="hikerapi_tag"` y no ensucian `FuentesStats`.
 - **Resumen del embudo en Telegram (`notificar_run.py`):** agrega la línea `Embudo: X crudos → Y únicos → Z a IA` preservando intactas todas las alertas existentes.
 
-Validado con **241/241 tests en verde** (228 de `main` + 13 nuevos en `tests/test_pipeline_v2.py`, incluyendo stress test de thread-safety bajo 8 workers y cobertura de `fetch_tagged_posts`, 100% mockeado).
+Validado con **241/241 tests en verde** (228 de `main` + 13 nuevos en `tests/test_pipeline_v2.py`, incluyendo stress test de thread-safety bajo 8 workers y cobertura de `fetch_tagged_posts`, 100% mockeado). Mergeado a `main` (PR #88, `b081042`) tras revisión independiente del diff real + corrida de los 241 tests en un worktree aislado (no solo confiar en el reporte).
+
+### Primera corrida real en producción (18/12, post-merge) y corrección de la cifra de impacto
+
+Disparada manualmente apenas mergeado. Resultado real: **7 eventos nuevos** (7 confirmados directo, 0 pendientes), pipeline en **2m19s**, 94 llamadas a HikerAPI, embudo 733 crudos → 668 únicos → 324 a IA (triage de lote descartó 218 antes de Vision), 373 shortcodes nuevos en `PostsVistos`. Sin errores de concurrencia ni tracebacks.
+
+La tabla de impacto del diseño original estimaba "60-100 min → 45-90s (50-100x)" — **esa cifra nunca se verificó contra datos reales y resultó ser incorrecta**: los últimos 4 runs del pipeline viejo (pre-v2, mismo workflow) tardaron entre **7 y 15 minutos** (confirmado con los timestamps reales de cada step en GitHub Actions, no con una estimación). La mejora real medida es de **~3-6x**, no 50-100x — sigue siendo una mejora real y considerable, pero hay que corregir la cifra que se venía repitiendo.
+
+**Bug real encontrado en esa misma corrida:** el canal `@hayminga` recién mergeado (`fetch_tagged_posts`, `/v1/user/tag/medias`) devolvió **410 Gone** — el endpoint está deprecado, igual que pasó con los hashtags en noviembre. El `try/except` que lo rodea evitó que rompiera el resto de la corrida, pero el canal nació no-funcional. Diagnosticado con datos reales (mismo método que `/g2/hashtag/medias`): el reemplazo es `/v2/user/tag/medias`, que:
+- No acepta el parámetro `amount` (se ignora, solo pagina con `page_id`).
+- Devuelve el mismo shape de item que `/g2/hashtag/medias` (`caption` como dict, `taken_at` no `taken_at_ts`, `image_versions2.candidates` o `.additional_candidates.first_frame` para reels) — confirmado contra `@natgeo` y `@nasa` reales, no solo contra la documentación. Por eso ahora usa `_item_g2_a_post`, no `_item_a_post`.
+- Devuelve **404 "Entries not found"** cuando la cuenta simplemente no tiene ningún post etiquetado todavía — caso normal para `@hayminga` (cuenta nueva), no un error. Se trata como 0 resultados, nunca se loguea como fallo.
+
+Corregido y pusheado directo a `main` (242/242 tests). `claude/serene-wozniak-vcphye` sigue sin el pipeline v2 — el cron de `curar-fuentes.yml` y los merges de PRs solo tocan `main`, así que esa rama quedó con el código viejo de `hiker_pipeline.py`; no se sincronizó en este pase porque no fue pedido y es un cambio grande aparte.
 
 ## Métricas a monitorear
 
