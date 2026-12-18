@@ -90,6 +90,14 @@ def armar_mensaje(estado_job: str) -> str:
             lineas.append(f"Duración: {_formatear_duracion(resumen['duracion_segundos'])}")
         if "llamadas_hikerapi" in resumen:
             lineas.append(f"Llamadas a HikerAPI: {resumen['llamadas_hikerapi']}")
+        if "posts_crudos" in resumen:
+            descartados_triage = resumen.get("descartados_triage_batch", 0)
+            sufijo_triage = f" (triage descartó {descartados_triage})" if descartados_triage else ""
+            lineas.append(
+                f"Embudo: {resumen['posts_crudos']} crudos → "
+                f"{resumen.get('posts_unicos', 0)} únicos → "
+                f"{resumen.get('posts_nuevos_ia', 0)} a IA{sufijo_triage}"
+            )
         # Real incidente 12/09/2026: una key de HikerAPI rota hizo fallar
         # las 179 llamadas de la corrida con 401, pero como cada fuente
         # atrapa su propio error y sigue con la siguiente, el job terminó
