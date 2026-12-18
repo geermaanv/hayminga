@@ -1966,6 +1966,14 @@ Con la importación estabilizada en v2, el cuello de botella real pasó a ser vi
   - **Más cobertura de emails gratis (0 llamadas extra):** `resolver_user_id_pais_y_email()` cae a regex sobre `biography` si `public_email` viene vacío, y `_intentar_publicar_con_email()` cae a email en `contacto` / `caption` / `descripcion` sin ensuciar la caché de cuenta.
   - **Link directo al evento:** se asigna `evento["id"]` antes del aviso (el mismo `Id` que guarda `sheets.py` y publica `generar_seo.py`) y se manda `urlEvento` (`https://hayminga.org/evento/<id>/`) a Apps Script (`Code.gs`, backward-compatible con fallback a la home hasta desplegar la nueva versión en `script.google.com`) con invitación a compartir el link en historias/WhatsApp.
 
+**Despliegue y primera corrida real (18/12, mismo día):**
+- Validado con **253/253 tests en verde** (242 existentes + 11 nuevos en `import/tests/test_seo_y_avisos.py`), mergeado a `main` vía PR #89 (`56e8764`).
+- `import/apps-script/Code.gs` actualizado y desplegado en producción en `script.google.com`.
+- Se sumó el workflow manual `.github/workflows/generar-seo.yml` (`workflow_dispatch`, sin llamadas a HikerAPI ni Gemini; PR #90, `7deaeac`) para regenerar SEO a demanda sin costo.
+- Primera corrida real (`generar-seo.yml`, run `50379113805`, 19s, commit `03eb5af`): **16 eventos vigentes**, **78 pasados recientes** (`noindex`), **6 landings** (`/eventos/buenos-aires/`, `chubut`, `cordoba`, `corrientes`, `misiones`, `virtual`) y **23 URLs** en `sitemap.xml`.
+- `https://hayminga.org/sitemap.xml` y `https://hayminga.org/robots.txt` verificados en vivo (`200 OK`) y `sitemap.xml` enviado con éxito en **Google Search Console**.
+- **Pendiente a futuro (Motor 3):** carrusel semanal 100% automático en `@hayminga` vía API oficial de Instagram (Meta Graph API) etiquetando a los organizadores (`user_tags`), sin DMs en frío automatizados.
+
 ## Métricas a monitorear
 
 **Ahora (F1):**
