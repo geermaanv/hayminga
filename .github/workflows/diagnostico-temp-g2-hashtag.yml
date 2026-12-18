@@ -1,0 +1,38 @@
+name: TEMP - Diagnóstico /g2/hashtag/medias
+
+# Workflow de diagnóstico temporal (mismo patrón que otros ya usados y
+# borrados en el proyecto, ver ROADMAP.md): volcar el JSON real de
+# /g2/hashtag/medias para 2 hashtags, para confirmar el campo de imagen
+# antes de migrar fetch_hashtag_posts_recent/fetch_hashtag_posts. No
+# escribe nada en el Sheet, no manda mails. Se borra después de usarlo.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PYTHONUNBUFFERED: "1"
+
+    defaults:
+      run:
+        working-directory: import
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: pip install requests
+
+      - name: Volcar JSON de /g2/hashtag/medias
+        env:
+          HIKERAPI_KEY: ${{ secrets.HIKERAPI_KEY }}
+        run: python diagnostico_temp_g2.py
