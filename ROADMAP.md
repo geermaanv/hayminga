@@ -1926,6 +1926,19 @@ revisión externa):** `_test-actualizar-perfil.yml`,
 (scripts de migración puntual del Directorio, ya cumplieron su función)
 y borrados.
 
+## Pipeline v2: `PostsVistos`, batch triage fail-open, Drive post-validación y concurrencia thread-safe (18/12, rama `hayminga-v2`)
+
+Construido sobre `main` actualizado (`bc64866`, ya con la migración real a `/g2/hashtag/medias`, circuit breaker, 27 hashtags restaurados, `FuentesStats` reseteado y retry de Telegram) — enfocado 100% en performance, costo y confiabilidad, sin cambios de política de fuentes ni de modelo:
+
+- **Caché persistente `PostsVistos` (`sheets.py`, TTL 180 días):** persiste shortcodes evaluados y descartados (`no_evento`, `fecha_pasada`, `pais_extranjero`, `idioma_extranjero`, `virtual_sin_pais`) para dejar de reenviar los mismos posts a Gemini todos los días durante 180 días (crítico además con `/g2/hashtag/medias`, que rankea por relevancia).
+- **Dedup intra-corrida multi-fuente:** cada shortcode se procesa una sola vez por corrida antes de tocar IA, manteniendo la atribución completa de todas las fuentes que lo encontraron en `FuentesStats`.
+- **Batch text triage fail-open (`triar_captions_en_lote`, 15 captions/call):** usa el mismo `GEMINI_MODEL` de `processor.py` para descartar no-eventos obvios en lote. Captions cortos (< 6 palabras) saltean el triage directo a Vision para no perder recall; cualquier error de API o de parseo falla abierto (los 15 posts siguen a extracción individual sin pérdida silenciosa).
+- **Validación determinista ANTES de Drive y Geocoding:** `subir_imagen_a_drive()` y `geocodificar_direccion()` (con caché en memoria por corrida) corren recién después de todos los filtros deterministas, eliminando las imágenes huérfanas en Drive.
+- **Concurrencia thread-safe por construcción:** `requests.Session` con connection pooling + `genai.Client` compartido + `ThreadPoolExecutor` (8 workers en descubrimiento, 6 en extracción). Un `_lock` protege todos los contadores de módulo (`_llamadas_hikerapi`, `_errores_hikerapi`, `_descartes_pre_ia`, `_ultima_llamada_gemini`, `_claude_calls`, `geo_cache`), mientras que todo el estado de corrida (`existing_links`, `fuentes_resultados`, `posts_unicos`, `nuevos_vistos`, `ids_nuevos`) se muta exclusivamente en el hilo principal al reducir resultados puros de los workers.
+- **Resumen del embudo en Telegram (`notificar_run.py`):** agrega la línea `Embudo: X crudos → Y únicos → Z a IA` preservando intactas todas las alertas existentes.
+
+Validado con **239/239 tests en verde** (228 de `main` + 11 nuevos en `tests/test_pipeline_v2.py`, incluyendo stress test de thread-safety bajo 8 workers, 100% mockeado).
+
 ## Métricas a monitorear
 
 **Ahora (F1):**

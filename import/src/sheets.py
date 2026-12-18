@@ -50,6 +50,15 @@ CUENTAS_IDS_HEADERS = ["Username", "UserId", "PaisTelefono", "EmailPublico"]
 DIRECTORIO_SHEET_NAME = "Directorio"
 DIRECTORIO_EMAIL_RANGE = "F2:F"
 
+# Caché persistente de shortcodes de Instagram ya analizados y descartados
+# (no_evento, fecha_pasada, pais_extranjero, idioma_extranjero, virtual_sin_pais).
+# Sin esto, cada corrida diaria vuelve a mandar a Gemini los mismos ~300-800
+# posts que no terminaron en Eventos durante 180 días — sobre todo en
+# cuentas_seguidas y en /g2/hashtag/medias (ordenado por relevancia).
+POSTS_VISTOS_SHEET_NAME = "PostsVistos"
+POSTS_VISTOS_HEADERS = ["Shortcode", "FechaVisto", "Razon"]
+POSTS_VISTOS_TTL_DIAS = 180
+
 # Nuevas columnas (Id, Contacto, Estado) van al final a propósito: así las
 # columnas existentes no cambian de letra ni rompen consumidores que todavía
 # esperan esas posiciones.
@@ -353,6 +362,112 @@ def cargar_emails_directorio(service) -> set[str]:
     except Exception:
         return set()
     return {row[0].strip().lower() for row in result.get("values", []) if row and row[0].strip()}
+
+
+def cargar_posts_vistos(
+    service, ttl_dias: int = POSTS_VISTOS_TTL_DIAS, today: date | None = None,
+) -> set[str]:
+    """Shortcodes ya evaluados en corridas previas (no-eventos y descartes).
+    Ignora entradas vencidas (> ttl_dias) para que el conjunto activo se
+    mantenga acotado. Si la lectura falla, devuelve set() para no frenar la
+    corrida."""
+    hoy = today or date.today()
+    try:
+        get_or_create_sheet_with_headers(service, POSTS_VISTOS_SHEET_NAME, POSTS_VISTOS_HEADERS)
+        result = _con_reintentos(lambda: (
+            service.spreadsheets().values()
+            .get(spreadsheetId=SPREADSHEET_ID, range=f"{POSTS_VISTOS_SHEET_NAME}!A2:B")
+            .execute()
+        ))
+    except Exception:
+        return set()
+    vistos: set[str] = set()
+    for row in result.get("values", []):
+        if not row or not row[0].strip():
+            continue
+        shortcode = row[0].strip()
+        fecha_str = row[1].strip() if len(row) > 1 else ""
+        fecha_visto = parse_fecha_flexible(fecha_str) if fecha_str else None
+        if fecha_visto and (hoy - fecha_visto).days > ttl_dias:
+            continue
+        vistos.add(shortcode)
+    return vistos
+
+
+def guardar_posts_vistos(
+    service,
+    nuevos: dict[str, str],
+    ttl_dias: int = POSTS_VISTOS_TTL_DIAS,
+    today: date | None = None,
+) -> int:
+    """Persiste nuevos shortcodes vistos (shortcode -> razon) en `PostsVistos`.
+    Si hay filas vencidas (> ttl_dias), purga y reescribe la hoja completa;
+    si no, hace un único append rápido con los shortcodes aún no registrados.
+    Devuelve la cantidad de shortcodes nuevos agregados."""
+    if not nuevos:
+        return 0
+    hoy = today or date.today()
+    hoy_iso = hoy.isoformat()
+    get_or_create_sheet_with_headers(service, POSTS_VISTOS_SHEET_NAME, POSTS_VISTOS_HEADERS)
+    result = _con_reintentos(lambda: (
+        service.spreadsheets().values()
+        .get(spreadsheetId=SPREADSHEET_ID, range=f"{POSTS_VISTOS_SHEET_NAME}!A2:C")
+        .execute()
+    ))
+    filas_existentes = result.get("values", [])
+    vigentes = []
+    ya_presentes: set[str] = set()
+    hubo_vencidas = False
+    for row in filas_existentes:
+        if not row or not row[0].strip():
+            continue
+        sc = row[0].strip()
+        fecha_str = row[1].strip() if len(row) > 1 else ""
+        razon = row[2].strip() if len(row) > 2 else ""
+        fecha_visto = parse_fecha_flexible(fecha_str) if fecha_str else None
+        if fecha_visto and (hoy - fecha_visto).days > ttl_dias:
+            hubo_vencidas = True
+            continue
+        if sc not in ya_presentes:
+            vigentes.append([sc, fecha_str or hoy_iso, razon])
+            ya_presentes.add(sc)
+
+    filas_nuevas = [
+        [sc, hoy_iso, razon]
+        for sc, razon in nuevos.items()
+        if sc and sc not in ya_presentes
+    ]
+    if not filas_nuevas and not hubo_vencidas:
+        return 0
+
+    if hubo_vencidas:
+        todas = [POSTS_VISTOS_HEADERS] + vigentes + filas_nuevas
+        _con_reintentos(lambda: (
+            service.spreadsheets().values()
+            .clear(spreadsheetId=SPREADSHEET_ID, range=f"{POSTS_VISTOS_SHEET_NAME}!A:C")
+            .execute()
+        ))
+        _con_reintentos(lambda: (
+            service.spreadsheets().values()
+            .update(
+                spreadsheetId=SPREADSHEET_ID,
+                range=f"{POSTS_VISTOS_SHEET_NAME}!A1",
+                valueInputOption="RAW",
+                body={"values": todas},
+            ).execute()
+        ))
+    elif filas_nuevas:
+        _con_reintentos(lambda: (
+            service.spreadsheets().values()
+            .append(
+                spreadsheetId=SPREADSHEET_ID,
+                range=f"{POSTS_VISTOS_SHEET_NAME}!A1",
+                valueInputOption="RAW",
+                insertDataOption="INSERT_ROWS",
+                body={"values": filas_nuevas},
+            ).execute()
+        ))
+    return len(filas_nuevas)
 
 
 def guardar_cuentas_ids(

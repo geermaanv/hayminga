@@ -28,7 +28,10 @@ import re
 import time
 import json
 import base64
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
+from requests.adapters import HTTPAdapter
 from pathlib import Path
 from datetime import datetime, timezone, date
 
@@ -45,7 +48,8 @@ from src.geocodificar import geocodificar_direccion
 from src.sheets import (
     append_events, get_service, instagram_shortcode, actualizar_fuentes_stats,
     cargar_cuentas_ids, cargar_cuentas_pais, cargar_cuentas_email, guardar_cuentas_ids,
-    cargar_emails_directorio, SPREADSHEET_ID, SHEET_NAME,
+    cargar_emails_directorio, cargar_posts_vistos, guardar_posts_vistos,
+    SPREADSHEET_ID, SHEET_NAME,
 )
 
 IMAGES_DIR = Path("images_hiker")
@@ -64,42 +68,50 @@ def _hiker_key() -> str:
     return key
 
 
-# Costo de HikerAPI por corrida: se sabía informalmente (ver ROADMAP.md,
-# "Control de costo de HikerAPI" — el susto de los $4 en pocos días) pero
-# nunca quedó un número real en los logs de cada corrida. Contador simple,
-# incrementado en el único punto por el que pasan todas las llamadas
-# pagas (_hiker_get) — no cuenta _download_image, que baja la imagen ya
-# resuelta y no es una llamada a la API de HikerAPI.
+# Lock único para estado compartido a nivel de módulo cuando corren workers
+# en paralelo (_llamadas_hikerapi, _errores_hikerapi, _descartes_pre_ia,
+# _ultima_llamada_gemini, _claude_calls, _gemini_client_cache, geo_cache).
+# El estado de corrida (existing_links, fuentes_resultados, nuevos_vistos,
+# ids_nuevos, etc.) NO se muta nunca desde workers: los workers devuelven
+# resultados puros y solo el hilo principal los reduce al consumir futures.
+_lock = threading.Lock()
+_REAL_REQUESTS_GET = requests.get
+_http_session: requests.Session | None = None
+
+
+def _get_http_session() -> requests.Session:
+    global _http_session
+    with _lock:
+        if _http_session is None:
+            session = requests.Session()
+            adapter = HTTPAdapter(pool_connections=16, pool_maxsize=16)
+            session.mount("https://", adapter)
+            session.mount("http://", adapter)
+            _http_session = session
+        return _http_session
+
+
 _llamadas_hikerapi = [0]
-
-# Cuenta llamadas que terminaron en error (post-mortem del 12/09/2026: una
-# key rota hizo que las 179 llamadas de la corrida fallaran con
-# "Unauthorized", pero como cada fuente atrapa su propio error y sigue con
-# la siguiente, el job terminó "success" con 0 posts — nada avisó que la
-# key estaba muerta hasta que se leyó el log a mano. Sin esto, ese
-# escenario es indistinguible de un día real sin eventos nuevos.
 _errores_hikerapi = [0]
-
-# Hasta 31/10/2026 los descartes previos a la IA (duplicado, cuenta
-# excluida, post viejo, idioma extranjero, país no-Argentina detectado
-# temprano) no tenían ningún contador: una corrida real de ese día
-# analizó 6.548 posts crudos y solo 2 llegaron a loguearse en
-# extraer_evento — sin este desglose era imposible saber cuál de los 5
-# filtros se estaba comiendo el resto (ver ROADMAP.md). Reseteado en
-# run(), incrementado desde procesar_post() en cada punto de descarte
-# anterior a la llamada a la IA.
 _descartes_pre_ia: dict[str, int] = {}
 
 
 def _contar_descarte_pre_ia(razon: str) -> None:
-    _descartes_pre_ia[razon] = _descartes_pre_ia.get(razon, 0) + 1
+    with _lock:
+        _descartes_pre_ia[razon] = _descartes_pre_ia.get(razon, 0) + 1
 
 
 def _hiker_get(url: str, **kwargs):
-    _llamadas_hikerapi[0] += 1
-    resp = requests.get(url, headers={"x-access-key": _hiker_key()}, **kwargs)
+    with _lock:
+        _llamadas_hikerapi[0] += 1
+    headers = {"x-access-key": _hiker_key()}
+    if requests.get is _REAL_REQUESTS_GET:
+        resp = _get_http_session().get(url, headers=headers, **kwargs)
+    else:
+        resp = requests.get(url, headers=headers, **kwargs)
     if resp.status_code == 401:
-        _errores_hikerapi[0] += 1
+        with _lock:
+            _errores_hikerapi[0] += 1
     return resp
 
 
@@ -414,26 +426,74 @@ def _prompt_imagen(post: dict) -> str:
     return "\n\n".join(partes)
 
 
-# El free tier de Gemini para este modelo permite 15 llamadas/minuto; con
-# facturación activada en el proyecto el límite sube muchísimo (cientos/
-# miles de RPM). Configurable por env var para no tener que tocar código
-# si el límite real cambia — default conservador por si corre sin billing.
 _GEMINI_MIN_INTERVAL = float(os.environ.get("GEMINI_MIN_INTERVAL_SECONDS", "4.5"))
 _ultima_llamada_gemini = 0.0
+_gemini_client_cache: tuple[str, object] | None = None
+
+_TRIAGE_BATCH_SIZE = int(os.environ.get("TRIAGE_BATCH_SIZE", "15"))
+_DISCOVERY_WORKERS = int(os.environ.get("HIKER_DISCOVERY_WORKERS", "8"))
+_EXTRACTION_WORKERS = int(os.environ.get("GEMINI_EXTRACTION_WORKERS", "6"))
+_CHUNK_ESCRITURA_EVENTOS = 10
+
+_TRIAGE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "resultados": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "shortcode": {"type": "string"},
+                    "es_evento": {"type": "boolean"},
+                },
+                "required": ["shortcode", "es_evento"],
+            },
+        }
+    },
+    "required": ["resultados"],
+}
+
+_TRIAGE_SYSTEM_PROMPT = (
+    "Sos un clasificador rápido de posts de Instagram para hayminga.org "
+    "(portal argentino de eventos de bioconstrucción: talleres, cursos, mingas, "
+    "charlas, residencias, festivales).\n"
+    "Recibís una lista numerada de posts con su shortcode y caption.\n"
+    "Para CADA shortcode, marcá es_evento=true si el post anuncia, invita o "
+    "podría estar anunciando un evento FUTURO de bioconstrucción/permacultura/"
+    "construcción natural, o si es ambiguo y podría tener datos en la imagen.\n"
+    "Marcá es_evento=false SOLO si es claramente NO un evento futuro (ej. foto "
+    "de obra terminada sin invitación, reflexión, meme, venta de producto, "
+    "agradecimiento/resumen de algo que ya pasó sin anunciar próximo evento).\n"
+    "Ante la duda, marcá es_evento=true."
+)
+
+
+def _get_gemini_client():
+    """Reutiliza un único genai.Client (con timeout=30_000ms) por API key."""
+    global _gemini_client_cache
+    api_key = os.environ["GEMINI_API_KEY"]
+    with _lock:
+        if _gemini_client_cache and _gemini_client_cache[0] == api_key:
+            return _gemini_client_cache[1]
+        client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=30_000))
+        _gemini_client_cache = (api_key, client)
+        return client
 
 
 def _esperar_turno_gemini():
     global _ultima_llamada_gemini
-    espera = _GEMINI_MIN_INTERVAL - (time.monotonic() - _ultima_llamada_gemini)
+    with _lock:
+        ahora = time.monotonic()
+        espera = _GEMINI_MIN_INTERVAL - (ahora - _ultima_llamada_gemini)
+        if espera > 0:
+            _ultima_llamada_gemini = ahora + espera
+        else:
+            _ultima_llamada_gemini = ahora
+            espera = 0.0
     if espera > 0:
         time.sleep(espera)
-    _ultima_llamada_gemini = time.monotonic()
 
 
-# Claude es pago (a diferencia de Gemini free tier): si Gemini se queda sin
-# cuota diaria a mitad de corrida, sin este techo se cae a Claude para todo
-# el resto del batch. Con esto, superado el límite simplemente se skipea
-# el resto (mismo criterio de "no pasa nada si falla un día").
 _MAX_CLAUDE_CALLS = int(os.environ.get("MAX_CLAUDE_CALLS_PER_RUN", "15"))
 _claude_calls = 0
 
@@ -444,20 +504,16 @@ class _ClaudeLimitExceeded(Exception):
 
 def _llamar_claude_con_limite(fn, *args):
     global _claude_calls
-    if _claude_calls >= _MAX_CLAUDE_CALLS:
-        raise _ClaudeLimitExceeded()
-    _claude_calls += 1
+    with _lock:
+        if _claude_calls >= _MAX_CLAUDE_CALLS:
+            raise _ClaudeLimitExceeded()
+        _claude_calls += 1
     return fn(*args)
 
 
 def _call_gemini_text(prompt_text: str) -> str:
     _esperar_turno_gemini()
-    api_key = os.environ["GEMINI_API_KEY"]
-    # Sin esto, una llamada colgada (red/servidor) bloquea el proceso
-    # entero indefinidamente — pasó en un run real: 2 hashtags procesados
-    # en 30s y después 44 minutos sin ningún log hasta que el timeout del
-    # workflow lo canceló.
-    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=30_000))
+    client = _get_gemini_client()
     response = client.models.generate_content(
         model=GEMINI_MODEL,
         contents=[prompt_text],
@@ -474,12 +530,7 @@ def _call_gemini_text(prompt_text: str) -> str:
 
 def _call_gemini_image(image_bytes: bytes, media_type: str, prompt_text: str) -> str:
     _esperar_turno_gemini()
-    api_key = os.environ["GEMINI_API_KEY"]
-    # Sin esto, una llamada colgada (red/servidor) bloquea el proceso
-    # entero indefinidamente — pasó en un run real: 2 hashtags procesados
-    # en 30s y después 44 minutos sin ningún log hasta que el timeout del
-    # workflow lo canceló.
-    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=30_000))
+    client = _get_gemini_client()
     response = client.models.generate_content(
         model=GEMINI_MODEL,
         contents=[types.Part.from_bytes(data=image_bytes, mime_type=media_type), prompt_text],
@@ -492,6 +543,76 @@ def _call_gemini_image(image_bytes: bytes, media_type: str, prompt_text: str) ->
         ),
     )
     return (response.text or "").strip()
+
+
+def _call_gemini_triage_batch(lote: list[tuple[str, str]]) -> dict[str, bool]:
+    """Evalúa un lote de (shortcode, caption) en una sola llamada a Gemini.
+    Devuelve {shortcode: es_evento}. Lanza excepción si falla la API o el JSON."""
+    _esperar_turno_gemini()
+    client = _get_gemini_client()
+    lineas = []
+    for sc, caption in lote:
+        recortado = (caption or "").strip().replace("\n", " ")[:600]
+        lineas.append(f"- shortcode={sc} | caption={recortado}")
+    prompt = "Clasificá estos posts:\n" + "\n".join(lineas)
+    response = client.models.generate_content(
+        model=GEMINI_MODEL,
+        contents=[prompt],
+        config=types.GenerateContentConfig(
+            system_instruction=_TRIAGE_SYSTEM_PROMPT,
+            response_mime_type="application/json",
+            response_schema=_TRIAGE_SCHEMA,
+            thinking_config=types.ThinkingConfig(thinking_level="minimal"),
+            max_output_tokens=1024,
+        ),
+    )
+    parsed = _parse_json((response.text or "").strip())
+    if not parsed or not isinstance(parsed.get("resultados"), list):
+        raise ValueError("Respuesta de triage batch inválida")
+    return {
+        str(r["shortcode"]): bool(r.get("es_evento", True))
+        for r in parsed["resultados"]
+        if isinstance(r, dict) and r.get("shortcode")
+    }
+
+
+def triar_captions_en_lote(
+    posts: list[dict], batch_size: int = _TRIAGE_BATCH_SIZE,
+) -> tuple[list[dict], list[str]]:
+    """Filtra no-eventos obvios mandando captions de a `batch_size` por call.
+    - Captions cortos (<6 palabras, donde la info está en el flyer) pasan
+      directo sin descartarse (misma política de recall de PATRONES.md).
+    - Fail-open: si un lote falla o no parsea, los 15 posts siguen a Vision
+      individual (nunca se pierde un evento por un error de parseo del lote).
+    Devuelve (posts_sobrevivientes, shortcodes_descartados)."""
+    cortos: list[dict] = []
+    largos: list[tuple[str, dict]] = []
+    for post in posts:
+        caption = post.get("caption") or ""
+        palabras = re.findall(r"[a-záéíóúñ]+", caption.lower())
+        sc = instagram_shortcode(post["link"])
+        if len(palabras) < 6 or not sc:
+            cortos.append(post)
+        else:
+            largos.append((sc, post))
+
+    sobrevivientes = list(cortos)
+    descartados: list[str] = []
+    for i in range(0, len(largos), max(1, batch_size)):
+        chunk = largos[i:i + max(1, batch_size)]
+        lote_input = [(sc, p.get("caption") or "") for sc, p in chunk]
+        try:
+            res = _call_gemini_triage_batch(lote_input)
+        except Exception as e:
+            print(f"[hiker_pipeline] triage batch falló (fail-open, siguen {len(chunk)} posts) — {e}")
+            sobrevivientes.extend(p for _, p in chunk)
+            continue
+        for sc, post in chunk:
+            if res.get(sc, True):
+                sobrevivientes.append(post)
+            else:
+                descartados.append(sc)
+    return sobrevivientes, descartados
 
 
 def _call_claude_text(prompt_text: str) -> str:
@@ -546,34 +667,37 @@ def _parse_json(raw: str) -> dict | None:
         return None
 
 
-def extraer_evento(post: dict, image_url: str | None) -> dict | None:
-    """Primera pasada solo con texto, nada más que para filtrar gratis lo
-    que claramente no es un evento. Si SÍ es evento (o el texto no fue
-    concluyente), se manda la imagen también — ya recibe el caption como
-    contexto además de la foto, así que casi siempre saca más datos que
-    el texto solo (dirección exacta, WhatsApp escrito en el flyer, etc.)."""
-    try:
-        raw = _call_gemini_text(_prompt_texto(post))
-    except genai_errors.ClientError:
+def extraer_evento(
+    post: dict, image_url: str | None, usar_imagen_directo: bool = False,
+) -> dict | None:
+    """Extrae datos del post.
+    - Si `usar_imagen_directo=True` (candidato que ya pasó el triage batch o
+      caption corto), evita la doble llamada y va directo a una sola llamada
+      Vision (imagen + caption juntos).
+    - Caso contrario (compatibilidad con llamadas unitarias), hace pasada de
+      texto primero para descartar no-eventos antes de bajar la imagen."""
+    data = None
+    if not usar_imagen_directo:
         try:
-            raw = _llamar_claude_con_limite(_call_claude_text, _prompt_texto(post))
-        except _ClaudeLimitExceeded:
-            return None
-    data = _parse_json(raw)
+            raw = _call_gemini_text(_prompt_texto(post))
+        except genai_errors.ClientError:
+            try:
+                raw = _llamar_claude_con_limite(_call_claude_text, _prompt_texto(post))
+            except _ClaudeLimitExceeded:
+                return None
+        data = _parse_json(raw)
 
-    # Métrica: ¿se resolvió solo con texto o necesitó imagen?
-    if data is not None and not data.get("es_evento", True):
-        print(f"[METRICA] DESCARTADO_SOLO_TEXTO: {post['link']}")
-        return data
+        if data is not None and not data.get("es_evento", True):
+            print(f"[METRICA] DESCARTADO_SOLO_TEXTO: {post['link']}")
+            return data
 
-    tiene_datos_basicos = (
-        data and
-        data.get("nombre") and
-        (data.get("fecha_inicio_iso") or data.get("es_virtual"))
-    )
-    if tiene_datos_basicos:
-        print(f"[METRICA] RESUELTO_SOLO_TEXTO: {post['link']} — {data.get('nombre')}")
-        # Pero sigue adelante igual (medir si imagen mejora)
+        tiene_datos_basicos = (
+            data and
+            data.get("nombre") and
+            (data.get("fecha_inicio_iso") or data.get("es_virtual"))
+        )
+        if tiene_datos_basicos:
+            print(f"[METRICA] RESUELTO_SOLO_TEXTO: {post['link']} — {data.get('nombre')}")
 
     if image_url:
         print(f"[METRICA] INTENTA_CON_IMAGEN: {post['link']}")
@@ -592,12 +716,17 @@ def extraer_evento(post: dict, image_url: str | None) -> dict | None:
                     return data
             data2 = _parse_json(raw)
             if data2 is not None:
-                # Métrica: ¿la imagen mejoró la extracción?
                 nombre_antes = data.get("nombre") if data else None
                 nombre_despues = data2.get("nombre")
                 if nombre_despues and nombre_despues != nombre_antes:
                     print(f"[METRICA] IMAGEN_MEJORÓ: {post['link']} — {nombre_antes} → {nombre_despues}")
                 data = data2
+        elif usar_imagen_directo:
+            try:
+                raw = _call_gemini_text(_prompt_texto(post))
+                data = _parse_json(raw)
+            except Exception:
+                return None
 
     return data
 
@@ -677,124 +806,130 @@ def _detectar_pais_temprana(post: dict) -> str:
     return pais
 
 
+def _registrar_descarte(descarte_razon: list | None, razon: str) -> None:
+    if descarte_razon is not None:
+        descarte_razon.append(razon)
+
+
 def procesar_post(
-    post: dict, existing_links: set, cuentas_excluidas: set = frozenset(),
-    pais_cuenta: str = "", today: date | None = None,
+    post: dict,
+    existing_links: set,
+    cuentas_excluidas: set = frozenset(),
+    pais_cuenta: str = "",
+    today: date | None = None,
+    usar_imagen_directo: bool = False,
+    geo_cache: dict | None = None,
+    descarte_razon: list | None = None,
+    saltar_pre_filtros: bool = False,
 ) -> dict | None:
-    # `today` (11/2026, ver ROADMAP.md): igual que validate_event_data, se
-    # puede inyectar para que un test con fecha fija no se vuelva "ya
-    # pasó" solo con el correr de los días reales. Default None = hoy real,
-    # cero cambio de comportamiento en producción.
     today = today or date.today()
 
-    if post.get("username") and post["username"] in cuentas_excluidas:
-        _contar_descarte_pre_ia("cuenta_excluida")
-        return None
-
-    # Comparar por shortcode (código del posteo), no por link exacto: el
-    # mismo posteo puede llegar como /p/, /reel/ o /reels/ según quién lo
-    # comparta (ej. carga manual vs. lo que arma esta función más abajo).
-    shortcode = instagram_shortcode(post["link"])
-    if shortcode and shortcode in existing_links:
-        _contar_descarte_pre_ia("duplicado")
-        return None
-    if post["link"] in existing_links:
-        _contar_descarte_pre_ia("duplicado")
-        return None
-
-    if post.get("taken_at_ts"):
-        antiguedad = datetime.now(timezone.utc) - datetime.fromtimestamp(post["taken_at_ts"], tz=timezone.utc)
-        if antiguedad.days > _MAX_ANTIGUEDAD_POST_DIAS:
-            _contar_descarte_pre_ia("post_antiguo")
+    if not saltar_pre_filtros:
+        if post.get("username") and post["username"] in cuentas_excluidas:
+            _contar_descarte_pre_ia("cuenta_excluida")
             return None
 
-    if _parece_extranjero(post.get("caption")):
-        _contar_descarte_pre_ia("idioma_extranjero")
-        return None
+        shortcode = instagram_shortcode(post["link"])
+        if shortcode and shortcode in existing_links:
+            _contar_descarte_pre_ia("duplicado")
+            return None
+        if post["link"] in existing_links:
+            _contar_descarte_pre_ia("duplicado")
+            return None
 
-    pais_detectado = _detectar_pais_temprana(post)
-    if pais_detectado and pais_detectado != "Argentina":
-        _contar_descarte_pre_ia("pais_no_argentina_temprano")
-        return None
+        if post.get("taken_at_ts"):
+            antiguedad = datetime.now(timezone.utc) - datetime.fromtimestamp(post["taken_at_ts"], tz=timezone.utc)
+            if antiguedad.days > _MAX_ANTIGUEDAD_POST_DIAS:
+                _contar_descarte_pre_ia("post_antiguo")
+                return None
 
-    data = extraer_evento(post, post["image_url"])
+        if _parece_extranjero(post.get("caption")):
+            _contar_descarte_pre_ia("idioma_extranjero")
+            _registrar_descarte(descarte_razon, "idioma_extranjero")
+            return None
+
+        pais_detectado = _detectar_pais_temprana(post)
+        if pais_detectado and pais_detectado != "Argentina":
+            _contar_descarte_pre_ia("pais_no_argentina_temprano")
+            _registrar_descarte(descarte_razon, "pais_extranjero")
+            return None
+
+    if usar_imagen_directo:
+        data = extraer_evento(post, post["image_url"], usar_imagen_directo=True)
+    else:
+        data = extraer_evento(post, post["image_url"])
     if not data or not data.get("es_evento", True):
+        if data is not None and not data.get("es_evento", True):
+            _registrar_descarte(descarte_razon, "no_evento")
         return None
 
-    data["imagen_url"] = post["image_url"]
+    data["link_promocional"] = post["link"]
+    data["username"] = post.get("username") or ""
+    data["fuente"] = post.get("fuente") or "hikerapi_hashtag"
+    data["fecha_descubrimiento"] = datetime.now(timezone.utc).isoformat()
+    data["hashtags_post"] = " ".join(sorted(set(re.findall(r"#\w+", post.get("caption") or ""))))
+    data["ya_taggeado_hayminga"] = bool(re.search(r"(?i)[#@]hayminga\b", post.get("caption") or ""))
+    data = validate_event_data(data, today=today)
 
-    shortcode = post["link"].rstrip("/").rsplit("/", 1)[-1]
-    image_filename = shortcode + ".jpg"
+    if not data.get("pais") and pais_cuenta:
+        data["pais"] = pais_cuenta
+
+    # Todos los filtros deterministas corren ANTES de geocodificar y ANTES de
+    # subir la imagen a Drive (v2): evita imágenes huérfanas en Drive y ahorra
+    # latencia de Apps Script + Nominatim en posts que se descartan.
+    fecha_relevante = data.get("fecha_fin_iso") or data.get("fecha_inicio_iso")
+    if fecha_relevante and fecha_relevante < today.isoformat():
+        _registrar_descarte(descarte_razon, "fecha_pasada")
+        return None
+
+    if data.get("pais") and data["pais"] != "Argentina":
+        _registrar_descarte(descarte_razon, "pais_extranjero")
+        return None
+
+    if data.get("es_virtual") and not data.get("pais"):
+        _registrar_descarte(descarte_razon, "virtual_sin_pais")
+        return None
+
+    if data.get("idioma") and data["idioma"] != "es":
+        _registrar_descarte(descarte_razon, "idioma_extranjero")
+        return None
+
+    # Recién acá (post sobrevivió toda validación): subir imagen estable a Drive
+    data["imagen_url"] = post["image_url"]
+    shortcode_img = post["link"].rstrip("/").rsplit("/", 1)[-1]
+    image_filename = shortcode_img + ".jpg"
     image_path = IMAGES_DIR / image_filename
     if image_path.exists():
         image_bytes_subida = image_path.read_bytes()
         drive_url = subir_imagen_a_drive(
-            image_bytes_subida, _detectar_media_type(image_bytes_subida), nombre_base=shortcode,
+            image_bytes_subida, _detectar_media_type(image_bytes_subida), nombre_base=shortcode_img,
         )
         if drive_url:
             data["imagen_url"] = drive_url
-    data["link_promocional"] = post["link"]
-    data["username"] = post.get("username") or ""
-    data["fuente"] = "hikerapi_hashtag"
-    data["fecha_descubrimiento"] = datetime.now(timezone.utc).isoformat()
-    # Para más adelante: juntar hashtags de eventos activos y ver cuáles
-    # no están todavía en config.json (los posts suelen traer muchos más
-    # de los que buscamos nosotros).
-    data["hashtags_post"] = " ".join(sorted(set(re.findall(r"#\w+", post.get("caption") or ""))))
-    # Para el mail de aviso al organizador (avisar_evento_publicado): si ya
-    # taggeó o mencionó a @hayminga en este post, se lo agradecemos en vez
-    # de pedírselo — pedir algo que ya hizo suena a que no lo vimos.
-    data["ya_taggeado_hayminga"] = bool(re.search(r"(?i)[#@]hayminga\b", post.get("caption") or ""))
-    data = validate_event_data(data, today=today)
 
-    # Última señal de país, más débil que las anteriores a propósito: es
-    # del perfil de la cuenta (aplica a TODOS sus posts), no de este evento
-    # puntual — si el flyer o el contacto de este post ya dijeron algo,
-    # eso gana. Solo entra si validate_event_data no encontró nada.
-    if not data.get("pais") and pais_cuenta:
-        data["pais"] = pais_cuenta
-
-    # Un posteo puede ser reciente (pasa el filtro de antigüedad de arriba,
-    # que mira cuándo se PUBLICÓ el post) pero anunciar un evento que ya
-    # pasó (ej. reposteos, posts indexados tarde). Acá no hay ambigüedad
-    # como con país/idioma: si el evento ya fue, no tiene sentido revisarlo.
-    fecha_relevante = data.get("fecha_fin_iso") or data.get("fecha_inicio_iso")
-    if fecha_relevante and fecha_relevante < today.isoformat():
-        return None
-
-    # Los hashtags son globales (no hay forma de filtrar por país en la
-    # búsqueda); lo que no es de Argentina se descarta acá, no tiene
-    # sentido ocupar una fila del Sheet con algo que nunca va a publicarse.
-    if data.get("pais") and data["pais"] != "Argentina":
-        return None
-
-    # Un evento virtual sin ningún país determinado (ni el flyer, ni la
-    # cuenta) antes quedaba en pendientes para siempre sin activarse nunca
-    # — antes se descartaba solo cuando el país SÍ se sabía y no era
-    # Argentina. Ahora se descarta directo: solo publicamos virtuales de
-    # Argentina, y sin señal de país no hay forma de confirmarlo.
-    if data.get("es_virtual") and not data.get("pais"):
-        return None
-
-    # Defensa en profundidad además de _parece_extranjero() (que filtra
-    # antes de gastar la IA, con poco texto para decidir): si la IA, viendo
-    # también la imagen, extrajo un idioma explícito que no es español, se
-    # descarta. Antes esto estaba documentado pero no implementado.
-    if data.get("idioma") and data["idioma"] != "es":
-        return None
-
-    # Ubicación real etiquetada por quien publicó > geocoding de texto
+    # Ubicación real etiquetada por quien publicó > geocoding de texto (con caché)
     if post.get("lat") and post.get("lng"):
         data["latitud"] = post["lat"]
         data["longitud"] = post["lng"]
         if not data.get("direccion") and post.get("location_address"):
             data["direccion"] = post["location_address"]
     elif data.get("direccion"):
-        # La mayoría de los posts no trae ubicación etiquetada (87 de 126 de
-        # los ya importados quedaron sin coordenadas y el mapa los manda al
-        # centroide de la provincia). Si el flyer dejó una dirección, se
-        # intenta resolverla — gratis, y devuelve None cuando no está seguro.
-        punto = geocodificar_direccion(data.get("direccion"), data.get("provincia"))
+        cache_key = (
+            (data.get("direccion") or "").strip().lower(),
+            (data.get("provincia") or "").strip().lower(),
+        )
+        punto = None
+        en_cache = False
+        if geo_cache is not None:
+            with _lock:
+                en_cache = cache_key in geo_cache
+                if en_cache:
+                    punto = geo_cache[cache_key]
+        if not en_cache:
+            punto = geocodificar_direccion(data.get("direccion"), data.get("provincia"))
+            if geo_cache is not None:
+                with _lock:
+                    geo_cache[cache_key] = punto
         if punto:
             data["latitud"], data["longitud"] = punto
 
@@ -802,8 +937,6 @@ def procesar_post(
     if data.get("activo") and confianza not in CONFIANZA_PUBLICABLE:
         data["activo"] = False
         data["estado"] = "pendiente_confirmacion"
-        # Métrica: ¿por qué entra a pendientes? Solo "baja" llega hasta acá
-        # (alta y media están en CONFIANZA_PUBLICABLE, arriba).
         razon_pendiente = ["confianza_baja"]
         if not data.get("nombre"):
             razon_pendiente.append("sin_nombre")
@@ -817,11 +950,6 @@ def procesar_post(
         not data.get("activo") and data.get("activo_salvo_pais")
         and confianza in CONFIANZA_PUBLICABLE
     ):
-        # "Publicar y que reporten" (31/10/2026, ver ROADMAP.md): con todo
-        # lo demás resuelto y confianza buena, no vale la pena frenarlo
-        # solo porque no se pudo determinar el país — se publica y queda
-        # el botón de "reportar" (ej. "no es de Argentina") como red de
-        # seguridad, en vez de esperar revisión manual que capaz no llega.
         data["activo"] = True
         data["estado"] = "confirmado"
 
@@ -830,9 +958,11 @@ def procesar_post(
 
 def run() -> int:
     _inicio = time.time()
-    _llamadas_hikerapi[0] = 0  # por si run() se llama más de una vez en el mismo proceso (tests)
-    _errores_hikerapi[0] = 0
-    _descartes_pre_ia.clear()
+    with _lock:
+        _llamadas_hikerapi[0] = 0
+        _errores_hikerapi[0] = 0
+        _descartes_pre_ia.clear()
+
     config = json.loads(Path("config.json").read_text())
     hashtags = config.get("hashtags") or []
     if not hashtags:
@@ -844,33 +974,20 @@ def run() -> int:
     existing = service.spreadsheets().values().get(
         spreadsheetId=SPREADSHEET_ID, range=f"{SHEET_NAME}!K2:K",
     ).execute().get("values", [])
-    # Se guardan ambas formas (link completo y shortcode) para que el
-    # chequeo temprano en procesar_post() haga match sin importar si el
-    # link viene como /p/, /reel/ o /reels/.
     existing_links = {row[0] for row in existing if row}
     existing_links |= {instagram_shortcode(row[0]) for row in existing if row and instagram_shortcode(row[0])}
-    print(f"[hiker_pipeline] {len(existing_links)} link(s) ya en el Sheet")
 
-    eventos_totales_insertados = [0]  # lista para poder mutar desde dentro de los loops
-    # Desglose para el resumen de Telegram (ver ROADMAP.md): cuántos de los
-    # insertados quedaron pendiente_confirmacion vs confirmados directo.
-    # append_events() puede mutar evento["estado"] a pendiente_confirmacion
-    # por dedup ambiguo, así que se cuenta DESPUÉS de llamarlo, no antes.
-    eventos_pendientes_insertados = [0]
-    fuentes_resultados = {}  # (tipo, nombre) -> hubo al menos 1 evento en esta corrida
-    posts_hashtags_totales = [0]  # para el resumen de Telegram
+    posts_vistos = cargar_posts_vistos(service)
+    print(
+        f"[hiker_pipeline] {len(existing_links)} link(s) ya en el Sheet, "
+        f"{len(posts_vistos)} shortcode(s) en PostsVistos"
+    )
 
-    # Aviso al organizador por email (ver ROADMAP.md, 09/2026 y 16/09):
-    # declarado ANTES del loop de hashtags porque desde 16/09 corre para
-    # cualquier evento con email conocido, no solo los de cuentas_seguidas.
-    # Si la lectura de caches falla, seguimos con todo vacío — un evento
-    # que no se pueda chequear queda pendiente_confirmacion como siempre,
-    # nunca se pierde por esto.
-    ids_nuevos = {}
-    pais_nuevos = {}
-    email_nuevos = {}
+    ids_nuevos: dict[str, int] = {}
+    pais_nuevos: dict[str, str] = {}
+    email_nuevos: dict[str, str] = {}
     validaciones_enviadas = [0]
-    avisos_organizador_detalle = []
+    avisos_organizador_detalle: list[dict] = []
     try:
         ids_cacheados = cargar_cuentas_ids(service)
         pais_cacheado = cargar_cuentas_pais(service)
@@ -880,94 +997,78 @@ def run() -> int:
         print(f"[hiker_pipeline] error leyendo caches de cuentas/Directorio — {e}")
         ids_cacheados, pais_cacheado, email_cacheado, emails_directorio = {}, {}, {}, set()
 
-    def _procesar_hashtag(hashtag: str) -> bool:
-        """Devuelve True si falló el fetch — para poder reintentarlo una
-        vez al final de la corrida (ver ROADMAP.md, 01/11: una corrida
-        real tiró 404 en 13 de 75 hashtags, incluidos #bioconstruccion y
-        #minga, que llevan meses andando bien — no es que el hashtag no
-        exista, parece intermitencia de HikerAPI que para la próxima
-        consulta ya se resuelve sola)."""
+    # Estado de corrida — mutado EXCLUSIVAMENTE en el hilo principal al reducir
+    # los resultados puros de los workers (cero race conditions por construcción).
+    fuentes_resultados: dict[tuple[str, str], bool] = {}
+    posts_hashtags_totales = 0
+    posts_crudos = 0
+    posts_unicos: dict[str, dict] = {}
+    fuentes_por_shortcode: dict[str, list[tuple[str, str]]] = {}
+    pais_por_shortcode: dict[str, str] = {}
+    resolver_email_por_shortcode: dict[str, bool] = {}
+
+    def _registrar_post_en_hilo_principal(
+        post: dict, fuente_key: tuple[str, str], pais_cuenta: str, resolver_email: bool,
+    ) -> None:
+        nonlocal posts_crudos
+        sc = instagram_shortcode(post.get("link")) or post.get("link") or ""
+        if not sc:
+            return
+        posts_crudos += 1
+        if sc not in posts_unicos:
+            posts_unicos[sc] = dict(post)
+            fuentes_por_shortcode[sc] = []
+            pais_por_shortcode[sc] = pais_cuenta
+            resolver_email_por_shortcode[sc] = resolver_email
+        else:
+            if pais_cuenta and not pais_por_shortcode[sc]:
+                pais_por_shortcode[sc] = pais_cuenta
+            if not resolver_email:
+                resolver_email_por_shortcode[sc] = False
+        if fuente_key not in fuentes_por_shortcode[sc]:
+            fuentes_por_shortcode[sc].append(fuente_key)
+
+    # ------------------------------------------------------------------
+    # ETAPA 1 — Descubrimiento paralelo (workers puros, reducción en main)
+    # ------------------------------------------------------------------
+    def _worker_hashtag(hashtag: str) -> tuple[str, list[dict] | None, str]:
         try:
-            posts = fetch_hashtag_posts_g2(hashtag)
+            return hashtag, fetch_hashtag_posts_g2(hashtag), ""
         except Exception as e:
-            print(f"[hiker_pipeline] #{hashtag}: error consultando HikerAPI — {e}")
-            fuentes_resultados[("hashtag", hashtag)] = False
-            return True
-        # Se registra el intento (como "sin hit") ANTES del corte por
-        # "sin posts" — si no, un hashtag que siempre tira error (ej. 404
-        # por no existir en Instagram) nunca entra a fuentes_resultados y
-        # queda invisible para curar_fuentes.py para siempre: nunca
-        # acumula IntentosSinHit, nunca se da de baja sola (ver ROADMAP.md,
-        # 02/11 — hallazgo real: 10 hashtags con 404 persistente, dos
-        # corridas seguidas, nunca iban a ser detectados).
-        fuentes_resultados[("hashtag", hashtag)] = False
-        posts_hashtags_totales[0] += len(posts)
-        if not posts:
-            return False
-        print(f"[hiker_pipeline] #{hashtag}: {len(posts)} post(s)")
+            return hashtag, None, str(e)
 
-        eventos_hashtag = []
-        for post in posts:
-            try:
-                evento = procesar_post(post, existing_links, cuentas_excluidas)
-            except Exception as e:
-                print(f"[hiker_pipeline] {post['link']}: error procesando — {e}")
-                continue
-            if evento:
-                # Igual que para cuentas_seguidas: si la cuenta que originó
-                # el post tiene email público, se publica directo y se
-                # avisa (ver ROADMAP.md, 16/09). Acá sí hace falta resolver
-                # con una llamada paga si no está cacheado — a diferencia
-                # de cuentas_seguidas, un hashtag no resuelve la cuenta de
-                # antemano gratis — pero se paga por EVENTO ya filtrado,
-                # no por cada uno de los posts crudos del hashtag.
-                _intentar_publicar_con_email(
-                    evento, email_cacheado, emails_directorio,
-                    ids_nuevos, pais_nuevos, email_nuevos,
-                    validaciones_enviadas, avisos_organizador_detalle,
-                    resolver_si_falta=True,
-                )
-                eventos_hashtag.append(evento)
-                shortcode = instagram_shortcode(post["link"])
-                existing_links.add(post["link"])
-                existing_links.add(shortcode)
-                fuentes_resultados[("hashtag", hashtag)] = True
+    def _correr_lote_hashtags(lista: list[str]) -> list[str]:
+        nonlocal posts_hashtags_totales
+        fallidos: list[str] = []
+        workers = min(_DISCOVERY_WORKERS, max(1, len(lista)))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futs = [pool.submit(_worker_hashtag, h) for h in lista]
+            for fut in as_completed(futs):
+                hashtag, posts, err = fut.result()
+                fuentes_resultados[("hashtag", hashtag)] = False
+                if err:
+                    print(f"[hiker_pipeline] #{hashtag}: error consultando HikerAPI — {err}")
+                    fallidos.append(hashtag)
+                    continue
+                posts = posts or []
+                posts_hashtags_totales += len(posts)
+                if posts:
+                    print(f"[hiker_pipeline] #{hashtag}: {len(posts)} post(s)")
+                    for p in posts:
+                        _registrar_post_en_hilo_principal(
+                            p, ("hashtag", hashtag), "", resolver_email=True,
+                        )
+        return fallidos
 
-        # Guardar ya (no acumular todo para el final): un run de 33 hashtags
-        # + ~140 cuentas puede superar el timeout de 45min del workflow si
-        # hay un día lento de red (pasó en producción). Si el proceso muere
-        # a mitad de camino, esto asegura que lo ya encontrado no se pierda.
-        if eventos_hashtag:
-            try:
-                inserted_hashtag = append_events(eventos_hashtag)
-                eventos_totales_insertados[0] += inserted_hashtag
-                eventos_pendientes_insertados[0] += sum(
-                    1 for e in eventos_hashtag if e.get("estado") == "pendiente_confirmacion"
-                )
-            except Exception as e:
-                print(f"[hiker_pipeline] #{hashtag}: error guardando en el Sheet — {e}")
-        return False
-
-    hashtags_con_error = [h for h in hashtags if _procesar_hashtag(h)]
-    hashtags_fallidos_final = set()
+    hashtags_con_error = _correr_lote_hashtags(hashtags)
+    hashtags_fallidos_final: set[str] = set()
     if hashtags_con_error:
         print(f"[hiker_pipeline] reintentando {len(hashtags_con_error)} hashtag(s) con error: {', '.join(hashtags_con_error)}")
-        for hashtag in hashtags_con_error:
-            if _procesar_hashtag(hashtag):
-                print(f"[hiker_pipeline] #{hashtag}: falló también en el reintento")
-                hashtags_fallidos_final.add(hashtag)
+        for h in _correr_lote_hashtags(hashtags_con_error):
+            print(f"[hiker_pipeline] #{h}: falló también en el reintento")
+            hashtags_fallidos_final.add(h)
 
-    # Circuit breaker (18/12/2026, ver ROADMAP.md): cuando Instagram cerró
-    # la feed de hashtags el 10/11, CADA uno de los 65 hashtags tiró error
-    # en todas las corridas siguientes, y como cada error igual se registra
-    # en fuentes_resultados como "sin hit" (necesario para el caso de un
-    # hashtag puntual muerto, ver 02/11 abajo), curar_fuentes.py terminó
-    # podando config.json de 65 a 38 en 4 corridas (28/11-02/12) — eventos
-    # valiosos perdidos por una falla de infraestructura, no porque esos
-    # hashtags realmente dejaran de aportar. Si la mayoría de los hashtags
-    # de esta corrida terminaron en error (incluso después del reintento),
-    # es un problema del endpoint, no de cada hashtag — se descartan esas
-    # entradas antes de actualizar FuentesStats para no repetir el daño.
+    # Circuit breaker (preserva contrato exacto de origin/main)
     if hashtags and len(hashtags_fallidos_final) >= len(hashtags) / 2:
         print(f"[hiker_pipeline] {len(hashtags_fallidos_final)}/{len(hashtags)} hashtags "
               f"fallaron incluso tras reintentar — probable caída del endpoint, no se "
@@ -975,116 +1076,237 @@ def run() -> int:
         for hashtag in hashtags_fallidos_final:
             fuentes_resultados.pop(("hashtag", hashtag), None)
 
-    # Timeline real de cuentas ya conocidas de organizadores argentinos —
-    # a diferencia de los hashtags, no compite por popularidad global, así
-    # que es más confiable para encontrar eventos argentinos genuinos.
     cuentas_seguidas = [c.lstrip("@").lower() for c in config.get("cuentas_seguidas") or []]
     error_cuentas = ""
+
+    def _worker_cuenta(
+        username: str, cached_uid: int | None, cached_pais: str,
+    ) -> tuple[str, list[dict] | None, int | None, str, str, str]:
+        try:
+            user_id = cached_uid
+            pais_resuelto = ""
+            email_resuelto = ""
+            if user_id is None:
+                user_id, pais_resuelto, email_resuelto = resolver_user_id_pais_y_email(username)
+            posts = fetch_user_posts(username, user_id=user_id)
+            return username, posts, user_id, pais_resuelto or cached_pais, email_resuelto, ""
+        except Exception as e:
+            return username, None, None, cached_pais, "", str(e)
+
     try:
-        # Todo este bloque va en un try/except: un fallo transitorio acá
-        # (pasó dos veces con un SSLEOFError de red) no debe hacer perder
-        # los eventos ya encontrados por hashtag arriba — antes el script
-        # moría entero y nunca llegaba a append_events().
-        for username in cuentas_seguidas:
-            pais_cuenta = pais_cacheado.get(username, "")
-            try:
-                user_id = ids_cacheados.get(username)
-                if user_id is None:
-                    user_id, pais_resuelto, email_resuelto = resolver_user_id_pais_y_email(username)
-                    if user_id:
-                        ids_nuevos[username] = user_id
-                    if pais_resuelto:
-                        pais_nuevos[username] = pais_resuelto
-                        pais_cuenta = pais_resuelto
-                    if email_resuelto:
-                        email_nuevos[username] = email_resuelto
-                        email_cacheado[username] = email_resuelto
-                posts = fetch_user_posts(username, user_id=user_id)
-            except Exception as e:
-                print(f"[hiker_pipeline] @{username}: error consultando HikerAPI — {e}")
-                # Mismo fix que el loop de hashtags (ver ROADMAP.md, 02/11):
-                # sin esto, una cuenta que siempre tira error queda
-                # invisible para curar_fuentes.py para siempre.
-                fuentes_resultados[("cuenta", username)] = False
-                continue
-            print(f"[hiker_pipeline] @{username}: {len(posts)} post(s)")
-            fuentes_resultados[("cuenta", username)] = False
-
-            # No se da de baja sola — se marca en el log para revisión manual,
-            # mismo criterio que la curación de hashtags (juntar el dato,
-            # decidir con más contexto que solo el número).
-            ultimo_post_ts = max((p["taken_at_ts"] for p in posts if p.get("taken_at_ts")), default=None)
-            if ultimo_post_ts:
-                antiguedad = datetime.now(timezone.utc) - datetime.fromtimestamp(ultimo_post_ts, tz=timezone.utc)
-                if antiguedad.days > _MAX_INACTIVIDAD_CUENTA_DIAS:
-                    print(f"[hiker_pipeline] @{username}: sin posts hace {antiguedad.days} días, "
-                          f"revisar si sigue activa")
-            elif posts == []:
-                print(f"[hiker_pipeline] @{username}: 0 posts encontrados, revisar si la cuenta existe/es pública")
-
-            eventos_cuenta = []
-            for post in posts:
-                try:
-                    evento = procesar_post(post, existing_links, cuentas_excluidas, pais_cuenta)
-                except Exception as e:
-                    print(f"[hiker_pipeline] {post['link']}: error procesando — {e}")
-                    continue
-                if evento:
-                    # El email de esta cuenta ya se resolvió gratis arriba
-                    # (misma llamada que trae el user_id) — no hace falta
-                    # resolver_si_falta acá, a diferencia de hashtags.
-                    _intentar_publicar_con_email(
-                        evento, email_cacheado, emails_directorio,
-                        ids_nuevos, pais_nuevos, email_nuevos,
-                        validaciones_enviadas, avisos_organizador_detalle,
-                        resolver_si_falta=False,
+        if cuentas_seguidas:
+            workers = min(_DISCOVERY_WORKERS, max(1, len(cuentas_seguidas)))
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                futs = [
+                    pool.submit(
+                        _worker_cuenta, u, ids_cacheados.get(u), pais_cacheado.get(u, ""),
                     )
-                    eventos_cuenta.append(evento)
-                    existing_links.add(post["link"])
-                    existing_links.add(instagram_shortcode(post["link"]))
-                    fuentes_resultados[("cuenta", username)] = True
+                    for u in cuentas_seguidas
+                ]
+                for fut in as_completed(futs):
+                    username, posts, uid, pais_cta, email_res, err = fut.result()
+                    fuentes_resultados[("cuenta", username)] = False
+                    if err:
+                        print(f"[hiker_pipeline] @{username}: error consultando HikerAPI — {err}")
+                        continue
+                    if uid and username not in ids_cacheados:
+                        ids_nuevos[username] = uid
+                        ids_cacheados[username] = uid
+                    if pais_cta and username not in pais_cacheado:
+                        pais_nuevos[username] = pais_cta
+                        pais_cacheado[username] = pais_cta
+                    if email_res:
+                        email_nuevos[username] = email_res
+                        email_cacheado[username] = email_res
+                    posts = posts or []
+                    print(f"[hiker_pipeline] @{username}: {len(posts)} post(s)")
 
-            if eventos_cuenta:
-                try:
-                    inserted_cuenta = append_events(eventos_cuenta)
-                    eventos_totales_insertados[0] += inserted_cuenta
-                    eventos_pendientes_insertados[0] += sum(
-                        1 for e in eventos_cuenta if e.get("estado") == "pendiente_confirmacion"
-                    )
-                except Exception as e:
-                    print(f"[hiker_pipeline] @{username}: error guardando en el Sheet — {e}")
+                    ultimo_post_ts = max((p["taken_at_ts"] for p in posts if p.get("taken_at_ts")), default=None)
+                    if ultimo_post_ts:
+                        antiguedad = datetime.now(timezone.utc) - datetime.fromtimestamp(ultimo_post_ts, tz=timezone.utc)
+                        if antiguedad.days > _MAX_INACTIVIDAD_CUENTA_DIAS:
+                            print(f"[hiker_pipeline] @{username}: sin posts hace {antiguedad.days} días, "
+                                  f"revisar si sigue activa")
+                    elif posts == []:
+                        print(f"[hiker_pipeline] @{username}: 0 posts encontrados, revisar si la cuenta existe/es pública")
+
+                    for p in posts:
+                        _registrar_post_en_hilo_principal(
+                            p, ("cuenta", username), pais_cta, resolver_email=False,
+                        )
     except Exception as e:
         print(f"[hiker_pipeline] error en la sección de cuentas seguidas — {e}")
         error_cuentas = str(e)
 
-    inserted = eventos_totales_insertados[0]
-    print(f"[hiker_pipeline] {inserted} evento(s) nuevo(s) escrito(s) en total")
+    # ------------------------------------------------------------------
+    # ETAPA 2 — Dedup global + PostsVistos + Filtros gratis pre-IA
+    # ------------------------------------------------------------------
+    nuevos_vistos: dict[str, str] = {}
+    candidatos_pre_ia: list[dict] = []
+    ahora_utc = datetime.now(timezone.utc)
+
+    for sc, post in posts_unicos.items():
+        if post.get("username") and post["username"] in cuentas_excluidas:
+            _contar_descarte_pre_ia("cuenta_excluida")
+            continue
+        if sc in existing_links or post["link"] in existing_links:
+            _contar_descarte_pre_ia("duplicado")
+            continue
+        if sc in posts_vistos:
+            _contar_descarte_pre_ia("ya_visto")
+            continue
+        if post.get("taken_at_ts"):
+            antiguedad = ahora_utc - datetime.fromtimestamp(post["taken_at_ts"], tz=timezone.utc)
+            if antiguedad.days > _MAX_ANTIGUEDAD_POST_DIAS:
+                _contar_descarte_pre_ia("post_antiguo")
+                continue
+        if _parece_extranjero(post.get("caption")):
+            _contar_descarte_pre_ia("idioma_extranjero")
+            nuevos_vistos[sc] = "idioma_extranjero"
+            continue
+        pais_detectado = _detectar_pais_temprana(post)
+        if pais_detectado and pais_detectado != "Argentina":
+            _contar_descarte_pre_ia("pais_no_argentina_temprano")
+            nuevos_vistos[sc] = "pais_extranjero"
+            continue
+        candidatos_pre_ia.append(post)
+
+    print(
+        f"[hiker_pipeline] Embudo: {posts_crudos} crudo(s) → "
+        f"{len(posts_unicos)} único(s) → {len(candidatos_pre_ia)} nuevo(s) para IA"
+    )
+
+    # ------------------------------------------------------------------
+    # ETAPA 3a — Triage por texto en BATCH (fail-open, 15 captions / call)
+    # ------------------------------------------------------------------
+    posts_sobrevivientes, descartados_triage = triar_captions_en_lote(
+        candidatos_pre_ia, batch_size=_TRIAGE_BATCH_SIZE,
+    )
+    for sc in descartados_triage:
+        nuevos_vistos[sc] = "no_evento"
+    if descartados_triage:
+        print(
+            f"[hiker_pipeline] Triage batch descartó {len(descartados_triage)} no-evento(s) "
+            f"→ quedan {len(posts_sobrevivientes)} para extracción Vision"
+        )
+
+    # ------------------------------------------------------------------
+    # ETAPA 3b + 4 — Extracción Vision paralela + Validación + Drive + Sheet
+    # ------------------------------------------------------------------
+    eventos_totales_insertados = 0
+    eventos_pendientes_insertados = 0
+    geo_cache: dict[tuple[str, str], tuple[float, float] | None] = {}
+    buffer_eventos: list[dict] = []
+
+    def _flush_buffer(forzar: bool = False) -> None:
+        nonlocal eventos_totales_insertados, eventos_pendientes_insertados
+        if not buffer_eventos:
+            return
+        if not forzar and len(buffer_eventos) < _CHUNK_ESCRITURA_EVENTOS:
+            return
+        lote = list(buffer_eventos)
+        buffer_eventos.clear()
+        try:
+            n = append_events(lote)
+            eventos_totales_insertados += n
+            eventos_pendientes_insertados += sum(
+                1 for e in lote if e.get("estado") == "pendiente_confirmacion"
+            )
+        except Exception as e:
+            print(f"[hiker_pipeline] error guardando lote en el Sheet — {e}")
+
+    # Snapshot inmutable de existing_links para los workers (nunca se muta desde workers)
+    existing_links_ro = frozenset(existing_links)
+
+    def _worker_procesar(post: dict, pais_cta: str) -> tuple[str, dict | None, list[str]]:
+        sc = instagram_shortcode(post["link"]) or post["link"]
+        razones: list[str] = []
+        evento = procesar_post(
+            post,
+            existing_links_ro,
+            cuentas_excluidas,
+            pais_cuenta=pais_cta,
+            usar_imagen_directo=True,
+            geo_cache=geo_cache,
+            descarte_razon=razones,
+            saltar_pre_filtros=True,
+        )
+        return sc, evento, razones
+
+    if posts_sobrevivientes:
+        workers = min(_EXTRACTION_WORKERS, max(1, len(posts_sobrevivientes)))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futs = [
+                pool.submit(
+                    _worker_procesar, p, pais_por_shortcode.get(instagram_shortcode(p["link"]) or p["link"], ""),
+                )
+                for p in posts_sobrevivientes
+            ]
+            for fut in as_completed(futs):
+                try:
+                    sc, evento, razones = fut.result()
+                except Exception as e:
+                    print(f"[hiker_pipeline] error procesando candidato — {e}")
+                    continue
+                if evento:
+                    _intentar_publicar_con_email(
+                        evento, email_cacheado, emails_directorio,
+                        ids_nuevos, pais_nuevos, email_nuevos,
+                        validaciones_enviadas, avisos_organizador_detalle,
+                        resolver_si_falta=resolver_email_por_shortcode.get(sc, True),
+                    )
+                    existing_links.add(evento["link_promocional"])
+                    existing_links.add(sc)
+                    for fuente_key in fuentes_por_shortcode.get(sc, []):
+                        fuentes_resultados[fuente_key] = True
+                    buffer_eventos.append(evento)
+                    _flush_buffer(forzar=False)
+                elif razones:
+                    nuevos_vistos[sc] = razones[0]
+
+    _flush_buffer(forzar=True)
+
+    # ------------------------------------------------------------------
+    # ETAPA 5 — Persistencia de estado + resumen
+    # ------------------------------------------------------------------
+    inserted = eventos_totales_insertados
+    duracion = round(time.time() - _inicio, 1)
+    print(f"[hiker_pipeline] {inserted} evento(s) nuevo(s) escrito(s) en total en {duracion}s")
     print(f"[hiker_pipeline] {_llamadas_hikerapi[0]} llamada(s) a HikerAPI en esta corrida")
     total_descartes_pre_ia = sum(_descartes_pre_ia.values())
     desglose = ", ".join(f"{razon}: {n}" for razon, n in sorted(_descartes_pre_ia.items(), key=lambda kv: -kv[1]))
     print(f"[hiker_pipeline] {total_descartes_pre_ia} post(s) descartado(s) antes de la IA — {desglose or 'ninguno'}")
-    print(f"[hiker_pipeline] hashtags (/g2/hashtag/medias): {posts_hashtags_totales[0]} post(s)")
+    print(f"[hiker_pipeline] hashtags (/g2/hashtag/medias): {posts_hashtags_totales} post(s)")
 
-    # Resumen para el paso de notificación del workflow (corre con if: always(),
-    # así que si el pipeline se muere antes de esta línea el archivo no existe
-    # y el notificador lo reporta como corrida incompleta).
     try:
         Path("run_summary.json").write_text(json.dumps({
             "eventos_insertados": inserted,
-            "eventos_pendientes_insertados": eventos_pendientes_insertados[0],
+            "eventos_pendientes_insertados": eventos_pendientes_insertados,
             "error_cuentas_seguidas": error_cuentas,
-            "posts_hashtags_totales": posts_hashtags_totales[0],
+            "posts_hashtags_totales": posts_hashtags_totales,
             "hashtags_totales": len(hashtags),
             "hashtags_fallidos": len(hashtags_fallidos_final),
+            "posts_crudos": posts_crudos,
+            "posts_unicos": len(posts_unicos),
+            "posts_nuevos_ia": len(candidatos_pre_ia),
+            "descartados_triage_batch": len(descartados_triage),
+            "nuevos_posts_vistos": len(nuevos_vistos),
             "llamadas_hikerapi": _llamadas_hikerapi[0],
             "errores_hikerapi": _errores_hikerapi[0],
             "descartes_pre_ia": dict(_descartes_pre_ia),
             "validaciones_organizador_enviadas": validaciones_enviadas[0],
             "avisos_organizador_detalle": avisos_organizador_detalle,
-            "duracion_segundos": round(time.time() - _inicio, 1),
+            "duracion_segundos": duracion,
         }))
     except Exception as e:
         print(f"[hiker_pipeline] error escribiendo run_summary.json — {e}")
+
+    try:
+        guardados_vistos = guardar_posts_vistos(service, nuevos_vistos)
+        if guardados_vistos:
+            print(f"[hiker_pipeline] {guardados_vistos} shortcode(s) guardados en PostsVistos")
+    except Exception as e:
+        print(f"[hiker_pipeline] error guardando PostsVistos — {e}")
 
     try:
         actualizar_fuentes_stats(service, fuentes_resultados)
