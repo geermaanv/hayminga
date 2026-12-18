@@ -861,14 +861,13 @@ def run() -> int:
     # por dedup ambiguo, así que se cuenta DESPUÉS de llamarlo, no antes.
     eventos_pendientes_insertados = [0]
     fuentes_resultados = {}  # (tipo, nombre) -> hubo al menos 1 evento en esta corrida
-    # `top` apagado (15/08/2026): la medición por endpoint dio 0 eventos
-    # aportados por /top en 3 corridas contra 8 de /recent, y el solapamiento
-    # entre ambos resultó mínimo — /top traía ~630 posts por corrida que el
-    # dedup ya descartaba por conocidos. Son 42 llamadas pagas por corrida
-    # para nada. Se apaga con un flag y NO se borra fetch_hashtag_posts():
-    # sigue siendo la red de seguridad si el endpoint v2 de /recent se cae o
-    # cambia (ya se vieron 404s). Revisar ~22/08 — ver ROADMAP.md Etapa 9.6.
-    USAR_TOP = False
+    # `top` reactivado (17/12/2026): v2/hashtag/medias/recent pasó de 404s
+    # intermitentes a 410 Gone persistente en los 65 hashtags configurados,
+    # dos corridas seguidas (ver ROADMAP.md) — HikerAPI dio de baja el
+    # endpoint, no es intermitencia. Esta era exactamente la red de
+    # seguridad prevista cuando se apagó `top` el 15/08 ("sigue siendo la
+    # red de seguridad si el endpoint v2 de /recent se cae o cambia").
+    USAR_TOP = True
 
     # Aviso al organizador por email (ver ROADMAP.md, 09/2026 y 16/09):
     # declarado ANTES del loop de hashtags porque desde 16/09 corre para
