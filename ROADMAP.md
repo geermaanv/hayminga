@@ -1786,6 +1786,33 @@ disparaba y todo quedaba visible. Eventos ya resuelve esto comparando
 los dos casos posibles (`=== 'true' || === true`); el filtro de
 Directorio ahora hace lo mismo (`=== 'false' || === false`).
 
+## Corrección grave: el canal de hashtags quedó en cero por 410 Gone (18/12)
+
+Reportado por el mantenedor: "sigo habiendo muy pocos eventos", incluso
+después de recuperar la corrida diaria del incidente del 17/12. Revisando
+las dos corridas exitosas post-fix (17/12 10:27 y 16:24hs), el canal de
+`cuentas_seguidas` funcionaba normal (26 cuentas, decenas de posts), pero
+el canal de hashtags dio **0 posts en los 65 hashtags configurados, en
+ambas corridas, con reintento incluido** — log: `hashtags — recent: 0
+post(s)`. El detalle muestra `410 Client Error: Gone` en
+`v2/hashtag/medias/recent` para cada uno de los 65 hashtags, sin
+excepción. No es la intermitencia ya documentada (ver Etapa 9.6: 404s
+puntuales que se resuelven solos en el reintento) — 410 es distinto de
+404: significa que el recurso existía y fue dado de baja, no que falló
+una consulta puntual. Confirmado en dos corridas separadas, mismo
+resultado en las dos.
+
+El código ya tenía prevista esta contingencia: `fetch_hashtag_posts()`
+(endpoint `v1/hashtag/medias/top`) se mantuvo sin borrar cuando se apagó
+con el flag `USAR_TOP` el 15/08, justamente "como red de seguridad si el
+endpoint v2 de /recent se cae o cambia". **Fix:** `USAR_TOP = True` en
+`hiker_pipeline.py` — vuelve a traer posts por `/top` además de (en caso
+de que vuelva a andar) `/recent`. Tests (222) corridos en verde antes de
+pushear. Pendiente: correr en producción y confirmar que `/top` trae
+volumen real — la medición de agosto (0 eventos aportados por /top en 3
+corridas) fue con `/recent` funcionando normalmente en paralelo; ahora es
+la única fuente de hashtags, así que ese dato ya no es representativo.
+
 ## Métricas a monitorear
 
 **Ahora (F1):**
