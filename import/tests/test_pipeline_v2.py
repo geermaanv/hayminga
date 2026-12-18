@@ -222,10 +222,11 @@ class ConcurrencyAndRunV2Tests(unittest.TestCase):
                     patch("src.hiker_pipeline.get_service", return_value=fake_service),
                     patch("src.hiker_pipeline.cargar_posts_vistos", return_value=set()),
                     patch("src.hiker_pipeline.guardar_posts_vistos", return_value=0),
-                    patch("src.hiker_pipeline.cargar_cuentas_ids", return_value={}),
+                    patch("src.hiker_pipeline.cargar_cuentas_ids", return_value={"hayminga": 99}),
                     patch("src.hiker_pipeline.cargar_cuentas_pais", return_value={}),
                     patch("src.hiker_pipeline.cargar_cuentas_email", return_value={}),
                     patch("src.hiker_pipeline.cargar_emails_directorio", return_value=set()),
+                    patch("src.hiker_pipeline.fetch_tagged_posts", return_value=[]),
                     patch("src.hiker_pipeline.fetch_hashtag_posts_g2", side_effect=RuntimeError("410 Gone")),
                     patch("src.hiker_pipeline.actualizar_fuentes_stats") as mock_stats,
                     patch("src.hiker_pipeline.guardar_cuentas_ids"),
@@ -267,10 +268,11 @@ class ConcurrencyAndRunV2Tests(unittest.TestCase):
                     patch("src.hiker_pipeline.get_service", return_value=fake_service),
                     patch("src.hiker_pipeline.cargar_posts_vistos", return_value={"VISTO_AYER"}),
                     patch("src.hiker_pipeline.guardar_posts_vistos", return_value=0),
-                    patch("src.hiker_pipeline.cargar_cuentas_ids", return_value={"bioorg": 100}),
+                    patch("src.hiker_pipeline.cargar_cuentas_ids", return_value={"hayminga": 99, "bioorg": 100}),
                     patch("src.hiker_pipeline.cargar_cuentas_pais", return_value={"bioorg": "Argentina"}),
                     patch("src.hiker_pipeline.cargar_cuentas_email", return_value={}),
                     patch("src.hiker_pipeline.cargar_emails_directorio", return_value=set()),
+                    patch("src.hiker_pipeline.fetch_tagged_posts", return_value=[]),
                     patch("src.hiker_pipeline.fetch_hashtag_posts_g2", return_value=[post_compartido, post_ya_visto]),
                     patch("src.hiker_pipeline.fetch_user_posts", return_value=[post_compartido, post_ya_visto]),
                     patch("src.hiker_pipeline.triar_captions_en_lote", return_value=([post_compartido], [])),
@@ -297,6 +299,81 @@ class ConcurrencyAndRunV2Tests(unittest.TestCase):
                 self.assertEqual(resumen["posts_unicos"], 2)
                 self.assertEqual(resumen["posts_nuevos_ia"], 1)
                 self.assertEqual(resumen["descartes_pre_ia"]["ya_visto"], 1)
+            finally:
+                os.chdir(cwd_orig)
+
+
+class TaggedPostsHaymingaTests(unittest.TestCase):
+    @patch.dict(os.environ, {"HIKERAPI_KEY": "test-key"})
+    @patch("src.hiker_pipeline.requests.get")
+    def test_fetch_tagged_posts_con_user_id_cacheado_y_payload_dict(self, mock_get):
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = {
+            "items": [
+                {"code": "TAG1", "thumbnail_url": "https://img/tag1.jpg", "caption_text": "Taller @hayminga"}
+            ]
+        }
+        mock_get.return_value = resp
+        posts = hiker_pipeline.fetch_tagged_posts("hayminga", user_id=777)
+        self.assertEqual(len(posts), 1)
+        self.assertEqual(posts[0]["link"], "https://www.instagram.com/p/TAG1/")
+        self.assertIn("/v1/user/tag/medias", mock_get.call_args.args[0])
+        self.assertEqual(mock_get.call_args.kwargs["params"]["user_id"], 777)
+
+    def test_run_descubre_posts_etiquetados_a_hayminga_sin_ensuciar_fuentes_stats(self):
+        post_tag = {
+            "link": "https://www.instagram.com/p/TAGGED99/",
+            "image_url": "https://img/tagged99.jpg",
+            "caption": "Taller de adobe @hayminga",
+            "username": "org_nuevo",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            cwd_orig = os.getcwd()
+            os.chdir(tmp)
+            try:
+                Path("config.json").write_text(json.dumps({
+                    "hashtags": ["quincha"],
+                    "cuentas_seguidas": [],
+                    "cuentas_excluidas": [],
+                }))
+                fake_service = _fake_sheets_service({f"{sheets.SHEET_NAME}!K2:K": []})
+                captured_posts: list[dict] = []
+
+                def _fake_procesar(post, *args, **kwargs):
+                    captured_posts.append(post)
+                    return {
+                        "nombre": "Taller de adobe",
+                        "link_promocional": post["link"],
+                        "activo": True,
+                        "estado": "confirmado",
+                        "fuente": post.get("fuente"),
+                    }
+
+                with (
+                    patch("src.hiker_pipeline.get_service", return_value=fake_service),
+                    patch("src.hiker_pipeline.cargar_posts_vistos", return_value=set()),
+                    patch("src.hiker_pipeline.guardar_posts_vistos", return_value=0),
+                    patch("src.hiker_pipeline.cargar_cuentas_ids", return_value={"hayminga": 777}),
+                    patch("src.hiker_pipeline.cargar_cuentas_pais", return_value={}),
+                    patch("src.hiker_pipeline.cargar_cuentas_email", return_value={}),
+                    patch("src.hiker_pipeline.cargar_emails_directorio", return_value=set()),
+                    patch("src.hiker_pipeline.fetch_tagged_posts", return_value=[post_tag]),
+                    patch("src.hiker_pipeline.fetch_hashtag_posts_g2", return_value=[]),
+                    patch("src.hiker_pipeline.triar_captions_en_lote", side_effect=lambda posts, **kw: (posts, [])),
+                    patch("src.hiker_pipeline.procesar_post", side_effect=_fake_procesar),
+                    patch("src.hiker_pipeline.append_events", return_value=1),
+                    patch("src.hiker_pipeline.actualizar_fuentes_stats") as mock_stats,
+                    patch("src.hiker_pipeline.guardar_cuentas_ids"),
+                ):
+                    insertados = hiker_pipeline.run()
+
+                self.assertEqual(insertados, 1)
+                self.assertEqual(len(captured_posts), 1)
+                self.assertEqual(captured_posts[0].get("fuente"), "hikerapi_tag")
+                fuentes = mock_stats.call_args.args[1]
+                self.assertNotIn(("cuenta", "hayminga"), fuentes)
+                resumen = json.loads(Path("run_summary.json").read_text())
+                self.assertEqual(resumen["posts_etiquetas_hayminga"], 1)
             finally:
                 os.chdir(cwd_orig)
 

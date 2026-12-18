@@ -243,6 +243,26 @@ def fetch_user_posts(username: str, amount: int = 12, user_id: int | None = None
     return [p for item in items if (p := _item_a_post(item))]
 
 
+def fetch_tagged_posts(username: str = "hayminga", amount: int = 20, user_id: int | None = None) -> list[dict]:
+    """Trae posts públicos donde etiquetaron a `@hayminga` (/v1/user/tag/medias).
+    1 sola llamada por corrida (con `user_id` cacheado en CuentasIds), inmune a
+    cambios del endpoint de hashtags y cumple el CTA de todos los mails
+    ("etiquetá a @hayminga para que lo levantemos automático")."""
+    if user_id is None:
+        user_id = resolver_user_id(username)
+    if not user_id:
+        return []
+    resp = _hiker_get(
+        "https://api.hikerapi.com/v1/user/tag/medias",
+        params={"user_id": user_id, "amount": amount},
+        timeout=30,
+    )
+    resp.raise_for_status()
+    items = resp.json()
+    items = items if isinstance(items, list) else (items.get("items") or [])
+    return [p for item in items if (p := _item_a_post(item))]
+
+
 def _download_image(url: str, dest: Path) -> bool:
     resp = requests.get(url, timeout=20)
     if resp.status_code != 200 or len(resp.content) < 1000:
@@ -434,6 +454,7 @@ _TRIAGE_BATCH_SIZE = int(os.environ.get("TRIAGE_BATCH_SIZE", "15"))
 _DISCOVERY_WORKERS = int(os.environ.get("HIKER_DISCOVERY_WORKERS", "8"))
 _EXTRACTION_WORKERS = int(os.environ.get("GEMINI_EXTRACTION_WORKERS", "6"))
 _CHUNK_ESCRITURA_EVENTOS = 10
+_CUENTA_ETIQUETAS = "hayminga"
 
 _TRIAGE_SCHEMA = {
     "type": "object",
@@ -1001,6 +1022,7 @@ def run() -> int:
     # los resultados puros de los workers (cero race conditions por construcción).
     fuentes_resultados: dict[tuple[str, str], bool] = {}
     posts_hashtags_totales = 0
+    posts_etiquetas_hayminga = 0
     posts_crudos = 0
     posts_unicos: dict[str, dict] = {}
     fuentes_por_shortcode: dict[str, list[tuple[str, str]]] = {}
@@ -1008,7 +1030,11 @@ def run() -> int:
     resolver_email_por_shortcode: dict[str, bool] = {}
 
     def _registrar_post_en_hilo_principal(
-        post: dict, fuente_key: tuple[str, str], pais_cuenta: str, resolver_email: bool,
+        post: dict,
+        fuente_key: tuple[str, str] | None,
+        pais_cuenta: str,
+        resolver_email: bool,
+        fuente_label: str = "hikerapi_hashtag",
     ) -> None:
         nonlocal posts_crudos
         sc = instagram_shortcode(post.get("link")) or post.get("link") or ""
@@ -1016,7 +1042,9 @@ def run() -> int:
             return
         posts_crudos += 1
         if sc not in posts_unicos:
-            posts_unicos[sc] = dict(post)
+            post_copia = dict(post)
+            post_copia["fuente"] = fuente_label
+            posts_unicos[sc] = post_copia
             fuentes_por_shortcode[sc] = []
             pais_por_shortcode[sc] = pais_cuenta
             resolver_email_por_shortcode[sc] = resolver_email
@@ -1025,12 +1053,31 @@ def run() -> int:
                 pais_por_shortcode[sc] = pais_cuenta
             if not resolver_email:
                 resolver_email_por_shortcode[sc] = False
-        if fuente_key not in fuentes_por_shortcode[sc]:
+        if fuente_key and fuente_key not in fuentes_por_shortcode[sc]:
             fuentes_por_shortcode[sc].append(fuente_key)
 
     # ------------------------------------------------------------------
     # ETAPA 1 — Descubrimiento paralelo (workers puros, reducción en main)
     # ------------------------------------------------------------------
+    # 1a. Etiquetas a @hayminga (/v1/user/tag/medias, 1 llamada/corrida)
+    cuenta_etiquetas = (config.get("cuenta_etiquetas") or _CUENTA_ETIQUETAS).lstrip("@").lower()
+    if cuenta_etiquetas:
+        try:
+            etiquetas_uid = ids_cacheados.get(cuenta_etiquetas)
+            if etiquetas_uid is None:
+                etiquetas_uid = resolver_user_id(cuenta_etiquetas)
+                if etiquetas_uid:
+                    ids_nuevos[cuenta_etiquetas] = etiquetas_uid
+                    ids_cacheados[cuenta_etiquetas] = etiquetas_uid
+            tagged_posts = fetch_tagged_posts(cuenta_etiquetas, user_id=etiquetas_uid) if etiquetas_uid else []
+            posts_etiquetas_hayminga = len(tagged_posts)
+            print(f"[hiker_pipeline] @{cuenta_etiquetas} (etiquetas): {posts_etiquetas_hayminga} post(s)")
+            for p in tagged_posts:
+                _registrar_post_en_hilo_principal(
+                    p, None, "", resolver_email=True, fuente_label="hikerapi_tag",
+                )
+        except Exception as e:
+            print(f"[hiker_pipeline] @{cuenta_etiquetas} (etiquetas): error consultando HikerAPI — {e}")
     def _worker_hashtag(hashtag: str) -> tuple[str, list[dict] | None, str]:
         try:
             return hashtag, fetch_hashtag_posts_g2(hashtag), ""
@@ -1284,6 +1331,7 @@ def run() -> int:
             "eventos_pendientes_insertados": eventos_pendientes_insertados,
             "error_cuentas_seguidas": error_cuentas,
             "posts_hashtags_totales": posts_hashtags_totales,
+            "posts_etiquetas_hayminga": posts_etiquetas_hayminga,
             "hashtags_totales": len(hashtags),
             "hashtags_fallidos": len(hashtags_fallidos_final),
             "posts_crudos": posts_crudos,

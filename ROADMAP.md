@@ -1935,9 +1935,10 @@ Construido sobre `main` actualizado (`bc64866`, ya con la migración real a `/g2
 - **Batch text triage fail-open (`triar_captions_en_lote`, 15 captions/call):** usa el mismo `GEMINI_MODEL` de `processor.py` para descartar no-eventos obvios en lote. Captions cortos (< 6 palabras) saltean el triage directo a Vision para no perder recall; cualquier error de API o de parseo falla abierto (los 15 posts siguen a extracción individual sin pérdida silenciosa).
 - **Validación determinista ANTES de Drive y Geocoding:** `subir_imagen_a_drive()` y `geocodificar_direccion()` (con caché en memoria por corrida) corren recién después de todos los filtros deterministas, eliminando las imágenes huérfanas en Drive.
 - **Concurrencia thread-safe por construcción:** `requests.Session` con connection pooling + `genai.Client` compartido + `ThreadPoolExecutor` (8 workers en descubrimiento, 6 en extracción). Un `_lock` protege todos los contadores de módulo (`_llamadas_hikerapi`, `_errores_hikerapi`, `_descartes_pre_ia`, `_ultima_llamada_gemini`, `_claude_calls`, `geo_cache`), mientras que todo el estado de corrida (`existing_links`, `fuentes_resultados`, `posts_unicos`, `nuevos_vistos`, `ids_nuevos`) se muta exclusivamente en el hilo principal al reducir resultados puros de los workers.
+- **Canal de etiquetas a `@hayminga` (`fetch_tagged_posts`, `/v1/user/tag/medias`):** 1 sola llamada por corrida (con `user_id` cacheado en `CuentasIds`), inmune a cambios del endpoint de hashtags y cumple el CTA de todos los mails ("etiquetá a `@hayminga`"). Los posts entran con `fuente="hikerapi_tag"` y no ensucian `FuentesStats`.
 - **Resumen del embudo en Telegram (`notificar_run.py`):** agrega la línea `Embudo: X crudos → Y únicos → Z a IA` preservando intactas todas las alertas existentes.
 
-Validado con **239/239 tests en verde** (228 de `main` + 11 nuevos en `tests/test_pipeline_v2.py`, incluyendo stress test de thread-safety bajo 8 workers, 100% mockeado).
+Validado con **241/241 tests en verde** (228 de `main` + 13 nuevos en `tests/test_pipeline_v2.py`, incluyendo stress test de thread-safety bajo 8 workers y cobertura de `fetch_tagged_posts`, 100% mockeado).
 
 ## Métricas a monitorear
 
