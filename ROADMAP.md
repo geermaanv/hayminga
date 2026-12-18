@@ -1891,12 +1891,26 @@ alerta ya existente para 401). Nota: esto no reemplaza el fix del
 `fuentes_resultados` para poder darse de baja sola con el tiempo) — solo
 corta el caso de que *todos* fallen a la vez.
 
-**Pendiente, no hecho todavía (requiere escribir en el Sheet/config.json
-de producción, pedir autorización antes de correr):** restaurar en
-`config.json` los hashtags perdidos por este incidente, y correr
-`resetear_fuentes_stats.py` para limpiar los `IntentosSinHit` inflados
-por 38 días de falsos negativos (afecta a todos los hashtags, no solo a
-los que llegaron a borrarse).
+**Hecho (18/12, con autorización explícita del mantenedor):** restaurados
+en `config.json` (directo en `main` — la rama de desarrollo nunca sufrió
+esta poda, tiene otra historia para este archivo desde antes del
+incidente, así que no hacía falta tocarla) los 27 hashtags perdidos:
+`arquitecturanatural`, `arquitecturasustentable`, `aulaabierta`,
+`autoconstruccion`/`autoconstrucción`, `barro`, `bioconstruccionargentina`,
+`bioconstrucción`/`bioconstrucciónargentina`, `biowoodframe`, `casanatural`,
+`casasdebarro`, `construccionnatural`, `construccionsustentable`,
+`construccióncontierra`, `construcciónentierra`, `construcciónnatural`,
+`construcciónsustentable`, `construirconbarro`, `cursobioconstrucción`,
+`ecoladrillos`, `naturalbuilding`, `permacultura`, `permaculturaargentina`,
+`tallerbioconstrucción`, `viviendasustentable`, `woodframe` — vuelve a 65.
+Verificado comparando el set completo de hashtags en el commit previo al
+incidente (`fa2d83e~1`) contra el estado actual de `main`, no solo un
+diff de líneas (que puede confundir con reordenamiento del JSON).
+Falta correr `resetear_fuentes_stats.py --escribir` contra la Sheet real
+para limpiar los `IntentosSinHit` inflados por 38 días de falsos
+negativos — afecta a todos los hashtags en `config.json`, no solo a los
+27 restaurados, porque el contador de todos quedó contaminado durante la
+caída del endpoint (ver entrada siguiente para el resultado real).
 
 **Fix adicional, mismo día:** `notificar_run.notificar()` no tenía
 reintentos al mandar el aviso de Telegram — un `ConnectionResetError`
@@ -1905,11 +1919,12 @@ mantenedor sin ningún aviso ese día, aunque el pipeline hubiera corrido
 bien. Envuelto con el mismo `_con_reintentos()` que ya usa `sheets.py`
 (3 intentos, 2s de espera).
 
-**Workflows de diagnóstico temporal sin borrar, pendiente de limpieza
-(hallazgo de la misma revisión externa):** `_test-actualizar-perfil.yml`,
+**Limpieza de workflows de diagnóstico temporal (hallazgo de la misma
+revisión externa):** `_test-actualizar-perfil.yml`,
 `_test-corregir-duplicados.yml`, `_test-corregir-duplicados2.yml` en
-`.github/workflows/` — a confirmar que ya cumplieron su función antes
-de borrarlos.
+`.github/workflows/` — confirmado que no se tocaban desde el 01/11
+(scripts de migración puntual del Directorio, ya cumplieron su función)
+y borrados.
 
 ## Métricas a monitorear
 
