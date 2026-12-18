@@ -130,6 +130,11 @@ floor** — a floor alone doesn't bound blast radius.
 - Requires: name + fecha_inicio + anio_confirmado + valid range + fecha >= today + pais == "Argentina".
 - LLM output unreliable (especially on ambiguous flyers); validation is the source of truth.
 
+**Bot-generated SEO files live outside `index.html`.**
+- `generar_seo.py` owns `evento/<id>/`, `eventos/<provincia>/`, `sitemap.xml`, and `robots.txt`; `index.html` is edited manually only — prevents merge conflicts with daily bot commits.
+- Normalize Google Drive image URLs (`uc?export=view&id=...` / `file/d/...`) to `https://drive.google.com/thumbnail?id=...&sz=w1200` for OpenGraph and `<img>` tags so WhatsApp/IG/Google render the flyer without redirect failures.
+- Keep past events up to 90 days with `noindex, follow` (banner pointing to upcoming events) instead of deleting immediately, so direct links sent in organizer emails don't 404.
+
 ## Every message to users must include CTA.
 
 Telegram digest, Directorio email, form confirmations, WhatsApp copy: all must remind users how to contribute.
