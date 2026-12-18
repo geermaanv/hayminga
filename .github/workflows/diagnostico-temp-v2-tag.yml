@@ -1,0 +1,37 @@
+name: TEMP - Diagnostico v2 user tag medias
+
+# Workflow de diagnóstico temporal (mismo patrón que otros ya usados y
+# borrados en el proyecto, ver ROADMAP.md): confirma el shape real de
+# /v2/user/tag/medias (reemplazo de /v1/user/tag/medias, que volvió
+# 410 Gone en producción el 18/12). Se borra después de usarlo.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUNBUFFERED: "1"
+
+    defaults:
+      run:
+        working-directory: import
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar requests
+        run: pip install requests
+
+      - name: Correr diagnostico
+        env:
+          HIKERAPI_KEY: ${{ secrets.HIKERAPI_KEY }}
+        run: python diagnostico_temp_v2_tag.py
