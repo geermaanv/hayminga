@@ -1,0 +1,77 @@
+name: Publicar carrusel semanal en Instagram (@hayminga)
+
+on:
+  schedule:
+    # Lunes ~10:17 hora Argentina (minuto 17 para evitar congestión en punto).
+    - cron: "17 13 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Solo generar placas y validar sin publicar en Instagram"
+        type: boolean
+        default: false
+
+concurrency:
+  group: publicar-instagram-production
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publicar-instagram:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: import/requirements.txt
+
+      - name: Instalar dependencias
+        working-directory: import
+        run: pip install -r requirements.txt
+
+      - name: Generar placas JPEG del carrusel semanal
+        working-directory: import
+        env:
+          GOOGLE_SPREADSHEET_ID: ${{ secrets.GOOGLE_SPREADSHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: python -m src.generar_carrusel_ig
+
+      - name: Subir placas a GitHub Pages (URL pública HTTPS para Meta API)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A assets/ig-carrusel/actual
+          if git diff --cached --quiet; then
+            echo "Sin cambios en placas del carrusel"
+          else
+            git commit -m "Instagram: actualizar placas del carrusel semanal"
+            git pull --rebase origin main || true
+            git push
+          fi
+
+      - name: Publicar carrusel en @hayminga (Meta Graph API)
+        working-directory: import
+        env:
+          GOOGLE_SPREADSHEET_ID: ${{ secrets.GOOGLE_SPREADSHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            python -m src.publicar_carrusel_ig
+          else
+            python -m src.publicar_carrusel_ig --publicar
+          fi
