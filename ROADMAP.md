@@ -1972,7 +1972,15 @@ Con la importación estabilizada en v2, el cuello de botella real pasó a ser vi
 - Se sumó el workflow manual `.github/workflows/generar-seo.yml` (`workflow_dispatch`, sin llamadas a HikerAPI ni Gemini; PR #90, `7deaeac`) para regenerar SEO a demanda sin costo.
 - Primera corrida real (`generar-seo.yml`, run `50379113805`, 19s, commit `03eb5af`): **16 eventos vigentes**, **78 pasados recientes** (`noindex`), **6 landings** (`/eventos/buenos-aires/`, `chubut`, `cordoba`, `corrientes`, `misiones`, `virtual`) y **23 URLs** en `sitemap.xml`.
 - `https://hayminga.org/sitemap.xml` y `https://hayminga.org/robots.txt` verificados en vivo (`200 OK`) y `sitemap.xml` enviado con éxito en **Google Search Console**.
-- **Pendiente a futuro (Motor 3):** carrusel semanal 100% automático en `@hayminga` vía API oficial de Instagram (Meta Graph API) etiquetando a los organizadores (`user_tags`), sin DMs en frío automatizados.
+- **Primera corrida automática de Motor 1 en producción (19/12, `11fe374`):** `import-eventos.yml` regeneró las páginas SEO solo, sumando una nueva landing (`/eventos/neuquen/`) y nuevo evento.
+
+## Motor 3: carrusel semanal 100% automático en `@hayminga` (19/12)
+
+Con `@hayminga` pasada a cuenta Empresa, vinculada a la Página de Facebook `HayMinga` y con token permanente de System User (`hayminga-bot`) cargado en GitHub Secrets (`IG_USER_ID` e `IG_ACCESS_TOKEN`), se cerró el tercer pilar de tráfico automático sin intervención manual:
+
+- **`import/src/generar_carrusel_ig.py`:** toma hasta 8 próximos eventos confirmados y genera placas **JPEG 1080×1080** con `Pillow` (la API de Meta exige JPEG, rechaza PNG): portada semanal + 1 placa por evento con flyer embebido + cierre con CTA (`@hayminga`/`#hayminga`, WhatsApp/mail y Directorio). Guarda en `assets/ig-carrusel/actual/` reemplazando la semana anterior para no inflar el repo, más `manifest.json` con URLs HTTPS servidas gratis por GitHub Pages y los `@username` a etiquetar.
+- **`import/src/publicar_carrusel_ig.py`:** publica el carrusel vía Meta Graph API v21+ etiquetando automáticamente a cada organizador (`user_tags`), con fallback sin tag si una cuenta puntual es privada o bloquea etiquetas (nunca aborta el carrusel). Incluye espera activa a que GitHub Pages sirva el `manifest.json` de esta semana (con `?v=<clave>` contra caché vieja) e idempotencia semanal (`carrusel_ig:YYYY-Www` en la hoja `Instagram`).
+- **`.github/workflows/publicar-instagram.yml`:** corre todos los lunes ~10:17 AR + `workflow_dispatch` con opción `dry_run`.
 
 ## Métricas a monitorear
 
