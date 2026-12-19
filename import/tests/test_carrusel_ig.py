@@ -99,6 +99,59 @@ class GenerarCarruselIgTests(unittest.TestCase):
             self.assertEqual(manifest["eventos_count"], 0)
             self.assertEqual(manifest["placas"], [])
 
+    def test_prioriza_por_empezar_y_deduplica_co_organizadores(self):
+        hoy = date(2026, 12, 19)
+        eventos = [
+            {
+                "id": "ev_en_curso",
+                "nombre": "Voluntariado Largo",
+                "fecha_inicio": "2026-09-01",
+                "fecha_fin": "2027-02-28",
+                "es_virtual": False,
+                "provincia": "Buenos Aires",
+                "username": "huerta",
+            },
+            {
+                "id": "ev_nuevo_a",
+                "nombre": "Permacultura y Agua",
+                "fecha_inicio": "2027-01-09",
+                "fecha_fin": "2027-01-15",
+                "es_virtual": False,
+                "provincia": "Córdoba",
+                "username": "elarbolescueladepermacultura",
+            },
+            {
+                "id": "ev_nuevo_b",
+                "nombre": "Permacultura y Agua",
+                "fecha_inicio": "2027-01-09",
+                "fecha_fin": "2027-01-15",
+                "es_virtual": False,
+                "provincia": "Córdoba",
+                "username": "luciano_kordon",
+            },
+        ]
+        elegidos = generar_carrusel_ig.seleccionar_eventos_carrusel(eventos, hoy=hoy)
+        self.assertEqual([e["id"] for e in elegidos], ["ev_nuevo_a", "ev_en_curso"])
+        self.assertEqual(elegidos[0]["_usernames_extra"], ["luciano_kordon"])
+        caption = generar_carrusel_ig.armar_caption(elegidos, hoy)
+        self.assertIn("@elarbolescueladepermacultura", caption)
+        self.assertIn("@luciano_kordon", caption)
+
+    @patch("src.generar_carrusel_ig._descargar_flyer")
+    def test_saltea_eventos_sin_flyer_descargable(self, mock_dl):
+        hoy = date(2026, 12, 19)
+        img_ok = Image.new("RGB", (400, 400), (120, 80, 40))
+        mock_dl.side_effect = [None, img_ok]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = generar_carrusel_ig.generar_carrusel(
+                self._eventos_sample(), Path(tmp), hoy=hoy, descargar_flyers=True
+            )
+            self.assertEqual(manifest["eventos_count"], 1)
+            # portada + 1 evento con flyer + cierre = 3 placas
+            self.assertEqual(len(manifest["placas"]), 3)
+            self.assertEqual(manifest["placas"][1]["username"], "redbio_ar")
+
 
 class PublicarCarruselIgTests(unittest.TestCase):
     def _manifest(self):
