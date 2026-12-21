@@ -26,12 +26,12 @@ Guidance for Claude Code when working on hayminga.org.
 
 | Workflow | Schedule | Does |
 |----------|----------|------|
-| `import-eventos.yml` | ~07:07 AR daily | `python -m src.hiker_pipeline` — discovers events from HikerAPI (hashtags `/g2/hashtag/medias` + followed accounts + `@hayminga` tags), then runs `python -m src.generar_seo` (`continue-on-error: true`) and commits static SEO pages/sitemap if changed, then notifies Telegram |
+| `import-eventos.yml` | ~07:07 AR daily | `python -m src.hiker_pipeline` — discovers events from HikerAPI (hashtags `/g2/hashtag/medias` + followed accounts + `@hayminga` tags), then runs `src.generar_seo` and `src.publicar_novedades_ig` (both `continue-on-error: true`, publishing to `@hayminga` only when new events with flyers arrive), then sends the daily Telegram report (`src.notificar_run`, including `@hayminga` followers/delta, GA4 users, and email subscribers) |
 | `generar-seo.yml` | manual (`workflow_dispatch`) | `python -m src.generar_seo` — free on-demand regeneration of `/evento/<id>/`, `/eventos/<provincia>/`, `sitemap.xml` and `robots.txt` from Google Sheets (no HikerAPI/Gemini calls) |
 | `publicar-instagram.yml` | Mon ~10:17 AR + manual (`dry_run`) | `src/generar_carrusel_ig.py` + `src/publicar_carrusel_ig.py` — generates 1080×1080 JPEG carousel slides in `assets/ig-carrusel/actual/`, publishes them to `@hayminga` via official Meta Graph API with organizer `user_tags` (and per-slide fallback), idempotent per ISO week (`carrusel_ig:YYYY-Www`) |
 | `email-intake.yml` | every 3h | `python -m src.email_intake` — processes mail queue (HME tag), then refreshes the Instagram content queue (`contenido_instagram.generar()`). Split out (15/08/2026) so 1x/day import didn't delay mail. Cheap: reads Sheet, exits if empty, only calls LLM on real mail. Shares concurrency group with import-eventos to queue safely. |
 | `curar-fuentes.yml` | 09:00 daily | `src/curar_fuentes.py` — removes stale hashtags/accounts (50+ dry runs, capped at `MAX_BAJAS_POR_CORRIDA=25` removals per run — added 07/10 after a runaway-*removal* incident, see ROADMAP.md), adds new candidates from Instagram "sugeridas" (gated by `MIN_SUGERENCIAS_PARA_AGREGAR=3`, capped at `MAX_ALTAS_POR_CORRIDA=25` per run). `config.json`'s `hashtags_protegidos`/`cuentas_protegidas` are never auto-removed regardless of misses. Was disabled 12/09–25/09/2026 after the runaway-*addition* incident — reactivated with the altas cap in place; the bajas cap came later, after the removal incident. |
-| `enviar-resumen.yml` | Tue 09:00 | `src/enviar_resumen_telegram.py` — sends weekly digest to Telegram, then asks Code.gs (`enviar_resumen_directorio` action, same shared-secret channel as `avisar_evento_publicado`) to relay the identical text to the Directorio by email. Unified 07/10/2026 (see ROADMAP.md): Code.gs used to recompute the event list and parse dates itself, and that copy silently drifted (DD/MM/YYYY-only parser vs. Python's ISO-dated rows) — the Directorio email had been showing almost no real events for weeks. Code.gs now only reads the consented recipient list and sends; it never re-derives the content. |
+| `enviar-resumen.yml` | Tue 09:00 | Runs `src.limpiar_pendientes_vencidos --escribir` (`continue-on-error: true`), then `src/enviar_resumen_telegram.py` — sends weekly digest to Telegram, then asks Code.gs (`enviar_resumen_directorio` action, same shared-secret channel as `avisar_evento_publicado`) to relay the identical text by email to both `Directorio` (`RecibeNovedades != false`) and `Suscriptores` (`Activo != false`, deduplicated, with 1-click unsubscribe via `doGet?accion=desuscribir&token=...` and `MailApp.getRemainingDailyQuota()` guard). |
 
 **Legacy code (not used):** `main.py` and `src/scraper.py` (Google Images / SerpAPI). Kept for reference.
 
@@ -60,7 +60,8 @@ python -m src.resetear_fuentes_stats               # one-off, free: resets Fuent
 python -m src.generar_seo                          # free: regenerates static SEO pages (/evento/<id>/, /eventos/<provincia>/), sitemap.xml and robots.txt from Google Sheets
 python -m src.generar_carrusel_ig                  # free: generates 1080x1080 JPEG carousel slides + manifest.json in assets/ig-carrusel/actual/
 python -m src.publicar_carrusel_ig                 # dry-run by default (--publicar to publish via Meta Graph API; needs IG_USER_ID + IG_ACCESS_TOKEN)
-python -m unittest discover -s tests -v           # tests (259 mocked tests, all external calls mocked)
+python -m src.publicar_novedades_ig                # --generar creates daily "Recién sumado" slides; --publicar publishes only if new events with flyers exist (idempotent per evento)
+python -m unittest discover -s tests -v           # tests (269 mocked tests, all external calls mocked)
 gh workflow run import-eventos.yml -R geermaanv/hayminga  # manual trigger
 ```
 
