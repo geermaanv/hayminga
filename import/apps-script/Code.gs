@@ -103,6 +103,8 @@ var EVENTOS_HEADERS = [
 ];
 
 var DIRECTORIO_SHEET_NAME = 'Directorio';
+var SUSCRIPTORES_SHEET_NAME = 'Suscriptores';
+var SUSCRIPTORES_HEADERS = ['Email', 'FechaAlta', 'Activo', 'TokenBaja'];
 // El formulario dejo de pedir Tecnicas y AnioDesde (se simplifico a un
 // campo de texto libre), pero las columnas se conservan: vacias no molestan
 // y evitan una migracion si algun dia se vuelven a pedir.
@@ -152,6 +154,8 @@ function doPost(e) {
       respuesta = { success: true, enviados: pedirReferidoDirectorio_(data) };
     } else if (data.accion === 'enviar_mail_lista') {
       respuesta = { success: true, enviados: enviarMailLista_(data) };
+    } else if (data.accion === 'suscribir_novedades') {
+      respuesta = { success: true, estado: suscribirNovedades_(data) };
     } else {
       // accion === 'evento' o sin especificar (compatibilidad con el form viejo)
       respuesta = { success: true, id: crearEventoManual_(data) };
@@ -238,7 +242,17 @@ function solicitarContacto_(data) {
 
 
 function doGet(e) {
-  var token = e.parameter.token;
+  var accion = (e && e.parameter && e.parameter.accion) || '';
+  var token = (e && e.parameter && e.parameter.token) || '';
+  if (accion === 'desuscribir') {
+    var bajaOk = token ? desuscribirNovedades_(token) : false;
+    var msgBaja = bajaOk
+      ? '<h2>Listo, te dimos de baja</h2><p>Ya no vas a recibir la agenda semanal por mail. Cuando quieras volver, podés suscribirte de nuevo en hayminga.org 🌿</p>'
+      : '<h2>Link no válido</h2><p>No encontramos esa suscripción o ya fue dada de baja.</p>';
+    return HtmlService.createHtmlOutput(
+      '<body style="font-family:sans-serif;max-width:480px;margin:4rem auto;text-align:center;color:#2A1A0A;">' + msgBaja + '</body>'
+    );
+  }
   if (!token) {
     return HtmlService.createHtmlOutput('<p>Falta el token.</p>');
   }
@@ -733,6 +747,46 @@ function notificarPendientes() {
  * Mismo secreto que "subir_imagen"/"avisar_evento_publicado": es solo
  * para el pipeline, no para el público.
  */
+function suscribirNovedades_(data) {
+  var email = String(data.email || '').trim().toLowerCase();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error('Email inválido');
+  }
+  var sheet = getOrCreateSheetWithHeaders_(SUSCRIPTORES_SHEET_NAME, SUSCRIPTORES_HEADERS);
+  var lastRow = sheet.getLastRow();
+  if (lastRow >= 2) {
+    var datos = sheet.getRange(2, 1, lastRow - 1, 4).getValues();
+    for (var i = 0; i < datos.length; i++) {
+      if (String(datos[i][0] || '').trim().toLowerCase() === email) {
+        if (String(datos[i][2] || '').trim().toLowerCase() === 'false') {
+          sheet.getRange(i + 2, 3).setValue('true');
+          return 'reactivado';
+        }
+        return 'ya_suscripto';
+      }
+    }
+  }
+  var tokenBaja = Utilities.getUuid().replace(/-/g, '').substring(0, 16);
+  appendRowComoTexto_(sheet, [email, new Date().toISOString(), 'true', tokenBaja]);
+  return 'suscripto';
+}
+
+
+function desuscribirNovedades_(token) {
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var sheet = ss.getSheetByName(SUSCRIPTORES_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 2) return false;
+  var datos = sheet.getRange(2, 1, sheet.getLastRow() - 1, 4).getValues();
+  for (var i = 0; i < datos.length; i++) {
+    if (String(datos[i][3] || '').trim() === String(token).trim()) {
+      sheet.getRange(i + 2, 3).setValue('false');
+      return true;
+    }
+  }
+  return false;
+}
+
+
 function enviarResumenDirectorio_(data) {
   var secreto = PropertiesService.getScriptProperties().getProperty('SUBIR_IMAGEN_SECRETO');
   if (!secreto || data.secreto !== secreto) {
@@ -743,22 +797,58 @@ function enviarResumenDirectorio_(data) {
   }
 
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  var dirSheet = ss.getSheetByName(DIRECTORIO_SHEET_NAME);
-  if (!dirSheet || dirSheet.getLastRow() < 2) return 0;
-  // Columnas F..J = Email .. RecibeNovedades. Se respeta la baja: solo un
-  // "false" explicito excluye, asi las filas viejas (anteriores a que la
-  // columna existiera, con la celda vacia) siguen recibiendo como antes.
-  var emails = dirSheet.getRange(2, 6, dirSheet.getLastRow() - 1, 5).getValues()
-    .filter(function(r) { return String(r[4] || '').trim().toLowerCase() !== 'false'; })
-    .map(function(r) { return String(r[0] || '').trim(); })
-    .filter(function(e) { return e; });
-  if (emails.length === 0) return 0;
+  // Mapa email_lower -> { email, tokenBaja } para deduplicar entre Directorio
+  // y Suscriptores (si alguien está en ambos, recibe un solo mail).
+  var destinatarios = {};
 
+  var dirSheet = ss.getSheetByName(DIRECTORIO_SHEET_NAME);
+  if (dirSheet && dirSheet.getLastRow() >= 2) {
+    // Columnas F..J = Email .. RecibeNovedades.
+    dirSheet.getRange(2, 6, dirSheet.getLastRow() - 1, 5).getValues().forEach(function(r) {
+      if (String(r[4] || '').trim().toLowerCase() === 'false') return;
+      var email = String(r[0] || '').trim();
+      if (!email) return;
+      destinatarios[email.toLowerCase()] = { email: email, tokenBaja: '' };
+    });
+  }
+
+  var susSheet = ss.getSheetByName(SUSCRIPTORES_SHEET_NAME);
+  if (susSheet && susSheet.getLastRow() >= 2) {
+    susSheet.getRange(2, 1, susSheet.getLastRow() - 1, 4).getValues().forEach(function(r) {
+      if (String(r[2] || '').trim().toLowerCase() === 'false') return;
+      var email = String(r[0] || '').trim();
+      var tokenBaja = String(r[3] || '').trim();
+      if (!email) return;
+      var k = email.toLowerCase();
+      if (!destinatarios[k]) {
+        destinatarios[k] = { email: email, tokenBaja: tokenBaja };
+      } else if (!destinatarios[k].tokenBaja && tokenBaja) {
+        destinatarios[k].tokenBaja = tokenBaja;
+      }
+    });
+  }
+
+  var lista = Object.keys(destinatarios).map(function(k) { return destinatarios[k]; });
+  if (lista.length === 0) return 0;
+
+  var cuota = MailApp.getRemainingDailyQuota();
   var asunto = data.asunto || 'Novedades de hayminga.org';
-  emails.forEach(function(email) {
-    MailApp.sendEmail({ to: email, subject: asunto, body: data.texto });
-  });
-  return emails.length;
+  var baseUrl = '';
+  try { baseUrl = ScriptApp.getService().getUrl() || ''; } catch (e) {}
+
+  var enviados = 0;
+  for (var i = 0; i < lista.length; i++) {
+    if (enviados >= cuota) break;
+    var dest = lista[i];
+    var cuerpo = data.texto;
+    if (dest.tokenBaja && baseUrl) {
+      cuerpo += '\n\n—\n¿No querés recibir más la agenda semanal? Darte de baja en 1 clic:\n' +
+        baseUrl + '?accion=desuscribir&token=' + encodeURIComponent(dest.tokenBaja);
+    }
+    MailApp.sendEmail({ to: dest.email, subject: asunto, body: cuerpo });
+    enviados++;
+  }
+  return enviados;
 }
 
 

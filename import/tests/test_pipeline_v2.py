@@ -405,13 +405,14 @@ class TaggedPostsHaymingaTests(unittest.TestCase):
 
 
 class NotificarRunEmbudoTests(unittest.TestCase):
+    @patch("src.notificar_run.contar_suscriptores", return_value=0)
     @patch("src.notificar_run.obtener_metricas_ga4", return_value=None)
     @patch("src.notificar_run.obtener_metricas_instagram", return_value=None)
     @patch("src.notificar_run.contar_vigentes", return_value=16)
     @patch("src.notificar_run.contar_directorio", return_value={"confirmados": 10, "borradores": 5, "rechazados": 1})
     @patch("src.notificar_run.contar_pendientes", return_value=0)
     def test_armar_mensaje_incluye_embudo_y_mantiene_alertas_main(
-        self, _mock_pend, _mock_dir, _mock_vig, _mock_ig, _mock_ga
+        self, _mock_pend, _mock_dir, _mock_vig, _mock_ig, _mock_ga, _mock_sus
     ):
         with tempfile.TemporaryDirectory() as tmp:
             resumen_path = Path(tmp) / "run_summary.json"

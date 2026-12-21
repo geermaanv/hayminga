@@ -721,6 +721,18 @@ body.vista-directorio-activa .header-action.persona{display:flex;}
   </div>
 </section>
 
+<section aria-label="Suscripción a la agenda semanal" style="max-width:720px;margin:2rem auto 0;padding:0 1.25rem;">
+  <div style="background:var(--paja);border:1.5px solid var(--paja-oscuro);border-radius:14px;padding:1.25rem 1.35rem;text-align:center;">
+    <p style="font-family:'Fraunces',Georgia,serif;font-size:1.08rem;color:var(--tierra-oscuro);margin-bottom:0.35rem;">Recibí los próximos talleres cada martes por mail</p>
+    <p style="font-size:0.86rem;color:var(--texto-suave);margin-bottom:0.85rem;">Un solo correo semanal con la agenda de bioconstrucción en Argentina. Gratis y te podés dar de baja en 1 clic.</p>
+    <form id="form-suscribir-agenda" style="display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap;max-width:460px;margin:0 auto;">
+      <input id="input-suscribir-email" type="email" required placeholder="tu@email.com" aria-label="Tu email" style="flex:1;min-width:200px;padding:0.6rem 0.9rem;border:1.5px solid var(--paja-oscuro);border-radius:999px;font-family:'DM Sans',sans-serif;font-size:0.9rem;background:#fff;color:var(--texto);outline:none;">
+      <button id="btn-suscribir-agenda" type="submit" style="padding:0.6rem 1.25rem;border:none;border-radius:999px;background:var(--tierra);color:#fff;font-family:'DM Sans',sans-serif;font-size:0.9rem;font-weight:600;cursor:pointer;">Suscribirme</button>
+    </form>
+    <p id="msg-suscribir-agenda" style="font-size:0.84rem;color:var(--verde);margin-top:0.6rem;min-height:1.1em;"></p>
+  </div>
+</section>
+
 <footer>
   <p>🌿 <strong>hayminga</strong> — Comunidad de bioconstrucción &nbsp;·&nbsp; 2025</p>
   <p>¿Viste un evento en Instagram? Mandanos el flyer por <a href="https://wa.me/5491126728949?text=%C2%A1Hola%20hayminga!%20Les%20comparto%20un%20evento%3A" target="_blank" rel="noopener">WhatsApp</a>.</p>
@@ -746,6 +758,38 @@ var API_URL = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?t
 var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyVjevBJdUwh0xrusFIrRSI647HkUna9zZBR_dHTbKotBfgk_8byPmdDzeP9dBnzDCy/exec';
 var WHATSAPP_HAYMINGA = '5491126728949';
 var EMAIL_HAYMINGA = 'germanv@gmail.com';
+
+(function() {
+  var form = document.getElementById('form-suscribir-agenda');
+  if (!form) return;
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    var input = document.getElementById('input-suscribir-email');
+    var btn = document.getElementById('btn-suscribir-agenda');
+    var msg = document.getElementById('msg-suscribir-agenda');
+    var email = (input.value || '').trim();
+    if (!email) return;
+    btn.disabled = true;
+    btn.textContent = 'Enviando...';
+    msg.textContent = '';
+    fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ accion: 'suscribir_novedades', email: email })
+    }).then(function() {
+      input.value = '';
+      msg.style.color = 'var(--verde)';
+      msg.textContent = '¡Listo! Los martes te llega la agenda de talleres 🌿';
+    }).catch(function() {
+      msg.style.color = 'var(--tierra)';
+      msg.textContent = 'No pudimos registrar tu mail ahora. Probá de nuevo en un momento.';
+    }).finally(function() {
+      btn.disabled = false;
+      btn.textContent = 'Suscribirme';
+    });
+  });
+})();
 
 (function() {
   var link = document.getElementById('link-mail-evento');

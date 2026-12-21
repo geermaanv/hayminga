@@ -98,6 +98,39 @@ jobs:
             git push
           fi
 
+      # Idea 1: publicar automáticamente en @hayminga solo si hoy entraron
+      # eventos nuevos confirmados con flyer (idempotente por evento).
+      - name: Generar novedades para Instagram (@hayminga)
+        continue-on-error: true
+        env:
+          GOOGLE_SPREADSHEET_ID: ${{ secrets.GOOGLE_SPREADSHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: python -m src.publicar_novedades_ig --generar
+
+      - name: Subir novedades IG a GitHub Pages si hubo cambios
+        continue-on-error: true
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A assets/ig-novedades/actual
+          if git diff --cached --quiet; then
+            echo "Sin novedades IG nuevas"
+          else
+            git commit -m "Instagram: actualizar placas de novedades del día"
+            git pull --rebase origin main || true
+            git push
+          fi
+
+      - name: Publicar novedades en @hayminga (si hubo)
+        continue-on-error: true
+        env:
+          GOOGLE_SPREADSHEET_ID: ${{ secrets.GOOGLE_SPREADSHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: python -m src.publicar_novedades_ig --publicar
+
       # La cola de mail (email_intake) se separó a su propio workflow
       # (email-intake.yml, 15/08/2026) — corre cada 3h en vez de depender
       # de este cron diario. Ver el comentario en ese archivo.

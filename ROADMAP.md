@@ -1994,6 +1994,12 @@ El informe diario (`import/src/notificar_run.py`) tenía demasiado ruido operati
 - **Web (GA4 Data API v1beta, opcional vía `GA4_PROPERTY_ID`):** usuarios activos de ayer y últimos 7 días usando la misma Service Account (sin librerías nuevas); se omite limpiamente mientras no esté configurado el secret.
 - **Alertas críticas** (`FALLA`, `⚠️ 401`, `⚠️ hashtags`, `cuentas seguidas CAYÓ`) suben arriba del mensaje cuando ocurren, y la telemetría técnica queda compactada en 1 línea (`⚙️`).
 
+## Tres automatizaciones adicionales (21/12)
+
+1. **Post diario "Recién sumado" en `@hayminga` (`import/src/publicar_novedades_ig.py` + `import-eventos.yml`):** corre al final del import diario (`continue-on-error: true`) y publica **solo los días que entran eventos nuevos confirmados con flyer** descubiertos en los últimos 3 días (1 evento → foto simple; 2+ → carrusel con cierre CTA). Idempotente por evento (`novedad_ig:<id>` en hoja `Instagram`), con `user_tags` y fallback sin tag.
+2. **Suscripción simple a la agenda semanal por mail (`index.html` + `Code.gs` + `notificar_run.py`):** formulario de 1 campo antes del footer que guarda en la nueva hoja `Suscriptores` (`Email`, `FechaAlta`, `Activo`, `TokenBaja`, deduplicado y con reactivación). `enviarResumenDirectorio_` en `Code.gs` suma los suscriptores activos al envío de los martes (deduplicados contra `Directorio`, respetando `MailApp.getRemainingDailyQuota()`) y agrega link de baja en 1 clic (`doGet?accion=desuscribir&token=...`). El informe diario muestra `📩 Suscriptores mail: N` cuando es `> 0`.
+3. **Limpieza automática semanal de `?pendientes` vencidos (`enviar-resumen.yml`):** ejecuta `limpiar_pendientes_vencidos.py --escribir` cada martes antes del resumen semanal (`continue-on-error: true`) para que la cola de revisión no acumule eventos pasados.
+
 ## Métricas a monitorear
 
 **Ahora (F1):**
