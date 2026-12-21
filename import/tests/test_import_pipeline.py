@@ -1305,7 +1305,16 @@ class NotificarRunTests(unittest.TestCase):
     que no explote justo en el caso que tiene que avisar (run incompleto,
     Sheet caído)."""
 
-    def _mensaje(self, estado_job="success", resumen=None, contar=None, directorio=None):
+    def _mensaje(
+        self,
+        estado_job="success",
+        resumen=None,
+        contar=None,
+        directorio=None,
+        vigentes=16,
+        ig=None,
+        ga4=None,
+    ):
         from src import notificar_run
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -1315,7 +1324,10 @@ class NotificarRunTests(unittest.TestCase):
                 if resumen is not None:
                     Path("run_summary.json").write_text(json.dumps(resumen))
                 with patch.object(notificar_run, "contar_pendientes") as contar_mock, \
-                     patch.object(notificar_run, "contar_directorio") as directorio_mock:
+                     patch.object(notificar_run, "contar_vigentes", return_value=vigentes), \
+                     patch.object(notificar_run, "contar_directorio") as directorio_mock, \
+                     patch.object(notificar_run, "obtener_metricas_instagram", return_value=ig), \
+                     patch.object(notificar_run, "obtener_metricas_ga4", return_value=ga4):
                     if isinstance(contar, Exception):
                         contar_mock.side_effect = contar
                     else:
@@ -1330,41 +1342,42 @@ class NotificarRunTests(unittest.TestCase):
             finally:
                 os.chdir(cwd)
 
-    def test_incluye_pendientes_de_la_cola_total(self):
+    def test_unifica_eventos_nuevos_vigentes_y_pendientes_si_hay(self):
         mensaje = self._mensaje(
             resumen={"eventos_insertados": 3, "error_cuentas_seguidas": ""},
             contar=7,
+            vigentes=18,
         )
-        self.assertIn("Pendientes de confirmar (cola total): 7", mensaje)
-        self.assertIn("?pendientes", mensaje)
-        self.assertNotIn("Publicados (activos)", mensaje)
+        self.assertIn("Eventos: +3 hoy · 18 vigentes · 7 pendientes → https://hayminga.org/?pendientes", mensaje)
 
-    def test_desglosa_confirmados_directo_y_pendientes_de_revision(self):
+    def test_oculta_pendientes_si_es_cero(self):
         mensaje = self._mensaje(
-            resumen={"eventos_insertados": 5, "eventos_pendientes_insertados": 2},
+            resumen={"eventos_insertados": 5, "eventos_pendientes_insertados": 0},
             contar=0,
+            vigentes=20,
         )
-        self.assertIn("Eventos nuevos: 5 (3 confirmados directo, 2 pendientes de revisión)", mensaje)
+        self.assertIn("Eventos: +5 hoy · 20 vigentes", mensaje)
+        self.assertNotIn("?pendientes", mensaje)
 
     def test_incluye_llamadas_a_hikerapi(self):
         mensaje = self._mensaje(
             resumen={"eventos_insertados": 1, "llamadas_hikerapi": 187},
         )
-        self.assertIn("Llamadas a HikerAPI: 187", mensaje)
+        self.assertIn("187 HikerAPI", mensaje)
 
     def test_incluye_duracion_en_minutos_y_segundos(self):
         mensaje = self._mensaje(resumen={"eventos_insertados": 1, "duracion_segundos": 125})
-        self.assertIn("Duración: 2m 5s", mensaje)
+        self.assertIn("2m 5s", mensaje)
 
     def test_duracion_bajo_un_minuto_no_muestra_minutos(self):
         mensaje = self._mensaje(resumen={"eventos_insertados": 1, "duracion_segundos": 45})
-        self.assertIn("Duración: 45s", mensaje)
+        self.assertIn("45s", mensaje)
 
-    def test_incluye_avisos_mandados_hoy(self):
+    def test_incluye_avisos_mandados_hoy_si_mayor_a_cero(self):
         mensaje = self._mensaje(
             resumen={"eventos_insertados": 2, "validaciones_organizador_enviadas": 3},
         )
-        self.assertIn("Avisos mandados a organizadores hoy: 3", mensaje)
+        self.assertIn("Avisos a organizadores: 3", mensaje)
 
     def test_incluye_detalle_de_emails_avisados(self):
         mensaje = self._mensaje(
@@ -1380,11 +1393,9 @@ class NotificarRunTests(unittest.TestCase):
         self.assertIn("org1@ejemplo.com — Taller de Barro", mensaje)
         self.assertIn("org2@ejemplo.com — Minga Comunitaria", mensaje)
 
-    def test_sin_avisos_muestra_cero(self):
-        # Antes se ocultaba la línea entera en 0, lo que se leía como que el
-        # conteo nunca llegaba — ahora se muestra siempre (ver ROADMAP.md).
+    def test_sin_avisos_oculta_la_linea(self):
         mensaje = self._mensaje(resumen={"eventos_insertados": 2})
-        self.assertIn("Avisos mandados a organizadores hoy: 0", mensaje)
+        self.assertNotIn("Avisos a organizadores", mensaje)
 
     def test_reporta_caida_de_cuentas_seguidas(self):
         mensaje = self._mensaje(
@@ -1404,13 +1415,10 @@ class NotificarRunTests(unittest.TestCase):
             resumen={"eventos_insertados": 1},
             contar=RuntimeError("sheet caído"),
         )
-        self.assertIn("Eventos nuevos: 1", mensaje)
+        self.assertIn("Eventos: +1 hoy", mensaje)
         self.assertIn("No se pudo contar", mensaje)
 
     def test_avisa_fuerte_si_la_mayoria_de_hikerapi_falla(self):
-        # Regresión 12/09/2026: key rota -> 179/179 llamadas con 401,
-        # pipeline terminó "success" con 0 posts, indistinguible en el
-        # aviso de un día real sin eventos nuevos.
         mensaje = self._mensaje(resumen={
             "eventos_insertados": 0,
             "llamadas_hikerapi": 179,
@@ -1420,8 +1428,6 @@ class NotificarRunTests(unittest.TestCase):
         self.assertIn("revisar HIKERAPI_KEY", mensaje)
 
     def test_no_avisa_si_los_errores_de_hikerapi_son_pocos(self):
-        # Un puñado de 403/404 de cuentas privadas/borradas es normal
-        # (ver hiker_pipeline.py) y no debería disparar la alerta.
         mensaje = self._mensaje(resumen={
             "eventos_insertados": 3,
             "llamadas_hikerapi": 179,
@@ -1429,21 +1435,71 @@ class NotificarRunTests(unittest.TestCase):
         })
         self.assertNotIn("revisar HIKERAPI_KEY", mensaje)
 
-    def test_incluye_conteo_de_directorio(self):
-        # Piloto de borradores de perfil (ver ROADMAP.md, 11/2026).
+    def test_directorio_muestra_solo_confirmados_sin_borradores(self):
         mensaje = self._mensaje(
             resumen={"eventos_insertados": 1},
             directorio={"total": 45, "confirmados": 7, "borradores": 36, "rechazados": 2},
         )
-        self.assertIn("Directorio: 7 confirmados, 36 borradores esperando respuesta, 2 rechazados", mensaje)
+        self.assertIn("Directorio: 7 personas", mensaje)
+        self.assertNotIn("borradores", mensaje)
+        self.assertNotIn("rechazados", mensaje)
+
+    def test_incluye_metricas_instagram_y_ga4_si_disponibles(self):
+        mensaje = self._mensaje(
+            resumen={"eventos_insertados": 1},
+            ig={"seguidores": 48, "delta": 3, "likes_ultimo": 14, "comentarios_ultimo": 2},
+            ga4={"usuarios_ayer": 22, "usuarios_7d": 115},
+        )
+        self.assertIn("@hayminga: 48 seguidores (+3) · último post: 14 ❤️ 2 💬", mensaje)
+        self.assertIn("Web (GA4): 22 usuarios ayer · 115 (7d)", mensaje)
 
     def test_error_contando_directorio_no_rompe_el_aviso(self):
         mensaje = self._mensaje(
             resumen={"eventos_insertados": 1},
             directorio=RuntimeError("sheet caído"),
         )
-        self.assertIn("Eventos nuevos: 1", mensaje)
+        self.assertIn("Eventos: +1 hoy", mensaje)
         self.assertIn("No se pudo contar el Directorio", mensaje)
+
+    @patch("src.notificar_run._actualizar_historico_seguidores_ig", return_value=4)
+    @patch("src.notificar_run.requests.get")
+    def test_obtener_metricas_instagram_devuelve_seguidores_delta_y_ultimo_post(self, mock_get, _hist):
+        from unittest.mock import MagicMock
+        from src import notificar_run
+
+        r_prof = MagicMock(status_code=200)
+        r_prof.json.return_value = {"followers_count": 52}
+        r_media = MagicMock(status_code=200)
+        r_media.json.return_value = {"data": [{"like_count": 19, "comments_count": 3}]}
+        mock_get.side_effect = [r_prof, r_media]
+
+        with patch.dict(os.environ, {"IG_USER_ID": "178414", "IG_ACCESS_TOKEN": "tok"}):
+            out = notificar_run.obtener_metricas_instagram(hoy=date(2026, 12, 21))
+        self.assertEqual(out, {"seguidores": 52, "delta": 4, "likes_ultimo": 19, "comentarios_ultimo": 3})
+
+    @patch("src.notificar_run.requests.post")
+    @patch("src.notificar_run.Credentials.from_service_account_info")
+    def test_obtener_metricas_ga4_parsea_ayer_y_7d(self, mock_creds, mock_post):
+        from unittest.mock import MagicMock
+        from src import notificar_run
+
+        creds_inst = MagicMock(token="fake-token")
+        mock_creds.return_value = creds_inst
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = {
+            "rows": [
+                {"dimensionValues": [{"value": "ayer"}], "metricValues": [{"value": "17"}]},
+                {"dimensionValues": [{"value": "7d"}], "metricValues": [{"value": "98"}]},
+            ]
+        }
+        mock_post.return_value = resp
+
+        with patch.dict(os.environ, {
+            "GA4_PROPERTY_ID": "123456789",
+            "GOOGLE_SERVICE_ACCOUNT_JSON": '{"type":"service_account"}',
+        }):
+            out = notificar_run.obtener_metricas_ga4()
+        self.assertEqual(out, {"usuarios_ayer": 17, "usuarios_7d": 98})
 
 
 class ContarDirectorioTests(unittest.TestCase):

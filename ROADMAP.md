@@ -1983,6 +1983,17 @@ Con `@hayminga` pasada a cuenta Empresa, vinculada a la Página de Facebook `Hay
 - **`.github/workflows/publicar-instagram.yml`:** corre todos los lunes ~10:17 AR + `workflow_dispatch` con opción `dry_run`.
 - **Primera publicación real en `@hayminga` (19/12, run `50513597353`, `media_id=18124736296989715`):** 8 eventos, 10 placas, 0 errores en `user_tags`. Al revisar las placas reales se detectaron y corrigieron 4 mejoras de diseño/selección: portada tipo calendario con la grilla completa de eventos, saltear eventos sin flyer descargable, priorizar eventos por empezar (`fecha_inicio >= hoy`) sobre programas ya en curso, y deduplicar visualmente eventos repetidos por co-organizadores (preservando ambas menciones en el caption).
 
+## Rediseño del informe diario de Telegram: producto + Instagram + GA4 (21/12)
+
+El informe diario (`import/src/notificar_run.py`) tenía demasiado ruido operativo en días normales (`Avisos mandados: 0`, `Sección cuentas seguidas: ok`, `borradores`/`rechazados` del Directorio que no se usan) y le faltaban las métricas de tracción. Se rediseñó en formato corto orientado a producto:
+
+- **Eventos unificados:** `📅 Eventos: +X hoy · Y vigentes` (y `· Z pendientes → hayminga.org/?pendientes` solo si `Z > 0`).
+- **Directorio limpio:** solo cantidad de personas confirmadas.
+- **Avisos a organizadores:** solo aparece si hoy salieron `> 0`.
+- **Instagram (`@hayminga`, gratis vía Meta Graph API):** `followers_count` + delta respecto al último snapshot guardado en `MetricasDiarias` + `like_count`/`comments_count` del último post.
+- **Web (GA4 Data API v1beta, opcional vía `GA4_PROPERTY_ID`):** usuarios activos de ayer y últimos 7 días usando la misma Service Account (sin librerías nuevas); se omite limpiamente mientras no esté configurado el secret.
+- **Alertas críticas** (`FALLA`, `⚠️ 401`, `⚠️ hashtags`, `cuentas seguidas CAYÓ`) suben arriba del mensaje cuando ocurren, y la telemetría técnica queda compactada en 1 línea (`⚙️`).
+
 ## Métricas a monitorear
 
 **Ahora (F1):**

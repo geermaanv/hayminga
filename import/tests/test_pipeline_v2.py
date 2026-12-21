@@ -405,9 +405,14 @@ class TaggedPostsHaymingaTests(unittest.TestCase):
 
 
 class NotificarRunEmbudoTests(unittest.TestCase):
+    @patch("src.notificar_run.obtener_metricas_ga4", return_value=None)
+    @patch("src.notificar_run.obtener_metricas_instagram", return_value=None)
+    @patch("src.notificar_run.contar_vigentes", return_value=16)
     @patch("src.notificar_run.contar_directorio", return_value={"confirmados": 10, "borradores": 5, "rechazados": 1})
     @patch("src.notificar_run.contar_pendientes", return_value=0)
-    def test_armar_mensaje_incluye_embudo_y_mantiene_alertas_main(self, _mock_pend, _mock_dir):
+    def test_armar_mensaje_incluye_embudo_y_mantiene_alertas_main(
+        self, _mock_pend, _mock_dir, _mock_vig, _mock_ig, _mock_ga
+    ):
         with tempfile.TemporaryDirectory() as tmp:
             resumen_path = Path(tmp) / "run_summary.json"
             resumen_path.write_text(json.dumps({
@@ -425,7 +430,7 @@ class NotificarRunEmbudoTests(unittest.TestCase):
             }))
             with patch.object(notificar_run, "RESUMEN_PATH", resumen_path):
                 msg = notificar_run.armar_mensaje("success")
-        self.assertIn("Embudo: 120 crudos → 95 únicos → 12 a IA (triage descartó 8)", msg)
+        self.assertIn("120→95→12 IA (triage -8)", msg)
         self.assertIn("40/65 hashtags fallaron", msg)
 
 
