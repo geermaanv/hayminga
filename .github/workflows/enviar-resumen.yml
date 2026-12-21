@@ -30,6 +30,15 @@ jobs:
       - name: Instalar dependencias
         run: pip install -r requirements.txt
 
+      # Idea 3: limpia automáticamente eventos en pendiente_confirmacion cuya
+      # fecha ya pasó para mantener la cola de revisión real y útil.
+      - name: Limpiar pendientes vencidos
+        continue-on-error: true
+        env:
+          GOOGLE_SPREADSHEET_ID: ${{ secrets.GOOGLE_SPREADSHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: python -m src.limpiar_pendientes_vencidos --escribir
+
       - name: Mandar resumen a Telegram y al Directorio por mail
         env:
           GOOGLE_SPREADSHEET_ID: ${{ secrets.GOOGLE_SPREADSHEET_ID }}

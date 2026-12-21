@@ -1312,6 +1312,7 @@ class NotificarRunTests(unittest.TestCase):
         contar=None,
         directorio=None,
         vigentes=16,
+        suscriptores=0,
         ig=None,
         ga4=None,
     ):
@@ -1326,6 +1327,7 @@ class NotificarRunTests(unittest.TestCase):
                 with patch.object(notificar_run, "contar_pendientes") as contar_mock, \
                      patch.object(notificar_run, "contar_vigentes", return_value=vigentes), \
                      patch.object(notificar_run, "contar_directorio") as directorio_mock, \
+                     patch.object(notificar_run, "contar_suscriptores", return_value=suscriptores), \
                      patch.object(notificar_run, "obtener_metricas_instagram", return_value=ig), \
                      patch.object(notificar_run, "obtener_metricas_ga4", return_value=ga4):
                     if isinstance(contar, Exception):
@@ -1447,9 +1449,11 @@ class NotificarRunTests(unittest.TestCase):
     def test_incluye_metricas_instagram_y_ga4_si_disponibles(self):
         mensaje = self._mensaje(
             resumen={"eventos_insertados": 1},
+            suscriptores=14,
             ig={"seguidores": 48, "delta": 3, "likes_ultimo": 14, "comentarios_ultimo": 2},
             ga4={"usuarios_ayer": 22, "usuarios_7d": 115},
         )
+        self.assertIn("Suscriptores mail: 14", mensaje)
         self.assertIn("@hayminga: 48 seguidores (+3) · último post: 14 ❤️ 2 💬", mensaje)
         self.assertIn("Web (GA4): 22 usuarios ayer · 115 (7d)", mensaje)
 

@@ -10,7 +10,7 @@ from PIL import Image
 
 os.environ.setdefault("GOOGLE_SPREADSHEET_ID", "test-spreadsheet-id")
 
-from src import generar_carrusel_ig, publicar_carrusel_ig
+from src import generar_carrusel_ig, publicar_carrusel_ig, publicar_novedades_ig
 
 
 class GenerarCarruselIgTests(unittest.TestCase):
@@ -223,6 +223,110 @@ class PublicarCarruselIgTests(unittest.TestCase):
             mpath.write_text(json.dumps(self._manifest()), encoding="utf-8")
             with patch.dict(os.environ, {"IG_USER_ID": "178414", "IG_ACCESS_TOKEN": "tok"}):
                 res = publicar_carrusel_ig.ejecutar(mpath, publicar=True, esperar_pages=False)
+            self.assertEqual(res["status"], "ya_publicado")
+            mock_pub.assert_not_called()
+
+
+class PublicarNovedadesIgTests(unittest.TestCase):
+    def _ev(self, eid, nombre="Taller de Quincha", fecha="2027-01-15", username="bioorg"):
+        return {
+            "id": eid,
+            "nombre": nombre,
+            "direccion": "San Marcos Sierras",
+            "periodo": "",
+            "fecha_inicio": fecha,
+            "fecha_fin": "",
+            "es_virtual": False,
+            "provincia": "Córdoba",
+            "organizador": "Bio Org",
+            "imagen": "https://drive.google.com/uc?export=view&id=FAKE",
+            "username": username,
+        }
+
+    def test_filtrar_novedades_excluye_ya_publicados_y_deduplica(self):
+        eventos = [
+            self._ev("ev1", "Taller A", "2027-01-10", "org1"),
+            self._ev("ev2", "Taller B", "2027-01-12", "org2"),
+            self._ev("ev3", "Taller B", "2027-01-12", "org3"),
+        ]
+        claves = {"novedad_ig:ev1"}
+        out = publicar_novedades_ig.filtrar_novedades(eventos, claves, hoy=date(2026, 12, 21))
+        self.assertEqual([e["id"] for e in out], ["ev2"])
+        self.assertEqual(out[0]["_usernames_extra"], ["org3"])
+
+    def test_generar_novedades_uno_crea_foto_y_dos_crea_carrusel(self):
+        hoy = date(2026, 12, 21)
+        with tempfile.TemporaryDirectory() as tmp:
+            m1 = publicar_novedades_ig.generar_novedades(
+                [self._ev("ev1")], set(), Path(tmp), hoy=hoy, descargar_flyers=False
+            )
+            self.assertEqual(m1["tipo"], "foto")
+            self.assertEqual(len(m1["placas"]), 1)
+            self.assertIn("https://hayminga.org/evento/ev1/", m1["caption"])
+            self.assertIn("@hayminga", m1["caption"])
+
+            m2 = publicar_novedades_ig.generar_novedades(
+                [self._ev("ev1", "Taller 1"), self._ev("ev2", "Taller 2")],
+                set(), Path(tmp), hoy=hoy, descargar_flyers=False,
+            )
+            self.assertEqual(m2["tipo"], "carrusel")
+            # 2 eventos + 1 placa cierre = 3 placas
+            self.assertEqual(len(m2["placas"]), 3)
+
+    @patch("src.publicar_novedades_ig._descargar_flyer", return_value=None)
+    def test_generar_novedades_sin_flyer_devuelve_vacio(self, _dl):
+        with tempfile.TemporaryDirectory() as tmp:
+            m = publicar_novedades_ig.generar_novedades(
+                [self._ev("ev1")], set(), Path(tmp), hoy=date(2026, 12, 21), descargar_flyers=True
+            )
+            self.assertEqual(m["tipo"], "vacio")
+            self.assertEqual(m["eventos_count"], 0)
+            self.assertEqual(m["placas"], [])
+
+    @patch("src.publicar_novedades_ig.requests.get")
+    @patch("src.publicar_novedades_ig.requests.post")
+    def test_publicar_foto_en_meta_con_fallback_sin_tag(self, mock_post, mock_get):
+        def _resp(status=200, body=None):
+            r = MagicMock(status_code=status)
+            r.json.return_value = body or {}
+            r.text = json.dumps(body or {})
+            if status >= 400:
+                r.raise_for_status.side_effect = RuntimeError(f"HTTP {status}")
+            return r
+
+        mock_post.side_effect = [
+            _resp(400, {"error": {"message": "cannot tag"}}),
+            _resp(200, {"id": "c1"}),
+            _resp(200, {"id": "pub_foto_1"}),
+        ]
+        mock_get.return_value = _resp(200, {"status_code": "FINISHED"})
+        manifest = {
+            "clave": "novedades:2026-12-21-ev1",
+            "tipo": "foto",
+            "caption": "Recién sumado #hayminga",
+            "placas": [{"url": "https://hayminga.org/assets/ig-novedades/actual/placa-01.jpg", "username": "privada"}],
+        }
+        mid = publicar_novedades_ig.publicar_foto_en_meta("178414", "tok", manifest)
+        self.assertEqual(mid, "pub_foto_1")
+        self.assertIn("user_tags", mock_post.call_args_list[0].kwargs["data"])
+        self.assertNotIn("user_tags", mock_post.call_args_list[1].kwargs["data"])
+
+    @patch("src.publicar_novedades_ig.publicar_foto_en_meta")
+    @patch("src.publicar_novedades_ig.cargar_claves_instagram", return_value={"novedad_ig:ev1"})
+    @patch("src.publicar_novedades_ig.get_service")
+    def test_ejecutar_publicacion_respeta_idempotencia_por_evento(self, _svc, _claves, mock_pub):
+        with tempfile.TemporaryDirectory() as tmp:
+            mpath = Path(tmp) / "manifest.json"
+            mpath.write_text(json.dumps({
+                "clave": "novedades:2026-12-21-ev1",
+                "tipo": "foto",
+                "eventos_ids": ["ev1"],
+                "eventos_count": 1,
+                "caption": "hola",
+                "placas": [{"url": "https://hayminga.org/assets/ig-novedades/actual/placa-01.jpg", "username": ""}],
+            }), encoding="utf-8")
+            with patch.dict(os.environ, {"IG_USER_ID": "178414", "IG_ACCESS_TOKEN": "tok"}):
+                res = publicar_novedades_ig.ejecutar_publicacion(mpath, publicar=True, esperar_pages=False)
             self.assertEqual(res["status"], "ya_publicado")
             mock_pub.assert_not_called()
 

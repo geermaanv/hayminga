@@ -35,6 +35,7 @@ _DIRECTORIO_COL_ESTADO = 13  # N: Id..FechaRechazo, ver DIRECTORIO_HEADERS en Co
 GRAPH_API_BASE = "https://graph.facebook.com/v21.0"
 METRICAS_SHEET_NAME = "MetricasDiarias"
 METRICAS_HEADERS = ["Fecha", "SeguidoresIG"]
+SUSCRIPTORES_SHEET_NAME = "Suscriptores"
 
 
 def _formatear_duracion(segundos: float) -> str:
@@ -102,6 +103,24 @@ def contar_directorio() -> dict:
     total = len(values)
     return {"total": total, "borradores": borradores, "rechazados": rechazados,
             "confirmados": total - borradores - rechazados}
+
+
+def contar_suscriptores() -> int:
+    """Cantidad de suscriptores activos en la hoja Suscriptores (0 si la hoja
+    todavía no existe o falla)."""
+    try:
+        service = get_service()
+        values = (
+            service.spreadsheets().values()
+            .get(spreadsheetId=SPREADSHEET_ID, range=f"{SUSCRIPTORES_SHEET_NAME}!A2:C")
+            .execute()
+        ).get("values", [])
+        return sum(
+            1 for r in values
+            if r and (r[0] or "").strip() and (len(r) < 3 or (r[2] or "").strip().lower() != "false")
+        )
+    except Exception:
+        return 0
 
 
 def _actualizar_historico_seguidores_ig(seguidores: int, hoy: date) -> int | None:
@@ -317,6 +336,10 @@ def armar_mensaje(estado_job: str) -> str:
         lineas.append(f"👥 Directorio: {d['confirmados']} personas")
     except Exception as e:
         lineas.append(f"No se pudo contar el Directorio: {e}")
+
+    suscriptores = contar_suscriptores()
+    if suscriptores > 0:
+        lineas.append(f"📩 Suscriptores mail: {suscriptores}")
 
     # 3. Instagram @hayminga (seguidores + delta + último post)
     ig = obtener_metricas_instagram()
