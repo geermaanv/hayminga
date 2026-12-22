@@ -1,46 +1,17 @@
 {
-  "clave": "novedades:2026-12-21-7478-2283-bfff",
-  "generado": "2026-12-21",
-  "tipo": "carrusel",
+  "clave": "novedades:2026-12-22-4dea",
+  "generado": "2026-12-22",
+  "tipo": "foto",
   "eventos_ids": [
-    "74781f3ab0",
-    "22837ca677",
-    "bfffec209f",
-    "74a5aa68f9",
-    "f7512f7888"
+    "4deadd17cf"
   ],
-  "eventos_count": 5,
-  "caption": "Recién sumados a hayminga.org (5 eventos nuevos) 🌿\n\n• 8 de octubre al 23 de septiembre · Virtual — Diseño y Construcción con Tierra - Curso 5: Producción del Hábitat y Tecnología con Tierra (@diplomaturadetierra)\n• 21 de diciembre · Córdoba — Feria de los 7 Pétalos (@templo.delaluna)\n• 15 al 24 de enero · Misiones — Campamento de Bioconstrucción Misionera (@comunbarrio.akaguapy)\n• 30 al 31 de enero · Neuquén — Taller de Woodframe (@latinyscom)\n• 14 de febrero · Corrientes — Talleres y cursos 2027 (@vuelta_tierra)\n\n📍 Mapa, fechas y links en hayminga.org (link en bio).\n¿Organizás un taller o minga? Etiquetá a @hayminga o usá #hayminga, o mandanos el flyer por WhatsApp o mail desde la web.\n\n#hayminga #bioconstruccion #construccionnatural #arquitecturasustentable #permacultura #construccionentierra #argentina",
+  "eventos_count": 1,
+  "caption": "Recién sumado a hayminga.org 🌿\n\n📌 Bioarquitectura, Construcción y Territorio\n📅 20 al 22 de febrero · Córdoba\n👤 Organiza: @arteytierrabioconstruccion\n\n🔗 Ficha completa en https://hayminga.org/evento/4deadd17cf/ (o desde el link en bio).\n¿Organizás un taller o minga? Etiquetá a @hayminga o usá #hayminga, o mandanos el flyer por WhatsApp o mail desde hayminga.org.\n\n#hayminga #bioconstruccion #construccionnatural #arquitecturasustentable #permacultura #construccionentierra #argentina",
   "placas": [
     {
       "archivo": "placa-01.jpg",
       "url": "https://hayminga.org/assets/ig-novedades/actual/placa-01.jpg",
-      "username": "diplomaturadetierra"
-    },
-    {
-      "archivo": "placa-02.jpg",
-      "url": "https://hayminga.org/assets/ig-novedades/actual/placa-02.jpg",
-      "username": "templo.delaluna"
-    },
-    {
-      "archivo": "placa-03.jpg",
-      "url": "https://hayminga.org/assets/ig-novedades/actual/placa-03.jpg",
-      "username": "comunbarrio.akaguapy"
-    },
-    {
-      "archivo": "placa-04.jpg",
-      "url": "https://hayminga.org/assets/ig-novedades/actual/placa-04.jpg",
-      "username": "latinyscom"
-    },
-    {
-      "archivo": "placa-05.jpg",
-      "url": "https://hayminga.org/assets/ig-novedades/actual/placa-05.jpg",
-      "username": "vuelta_tierra"
-    },
-    {
-      "archivo": "placa-06.jpg",
-      "url": "https://hayminga.org/assets/ig-novedades/actual/placa-06.jpg",
-      "username": ""
+      "username": "arteytierrabioconstruccion"
     }
   ]
 }
