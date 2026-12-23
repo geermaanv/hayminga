@@ -1,17 +1,9 @@
 {
-  "clave": "novedades:2026-12-22-4dea",
-  "generado": "2026-12-22",
-  "tipo": "foto",
-  "eventos_ids": [
-    "4deadd17cf"
-  ],
-  "eventos_count": 1,
-  "caption": "Recién sumado a hayminga.org 🌿\n\n📌 Bioarquitectura, Construcción y Territorio\n📅 20 al 22 de febrero · Córdoba\n👤 Organiza: @arteytierrabioconstruccion\n\n🔗 Ficha completa en https://hayminga.org/evento/4deadd17cf/ (o desde el link en bio).\n¿Organizás un taller o minga? Etiquetá a @hayminga o usá #hayminga, o mandanos el flyer por WhatsApp o mail desde hayminga.org.\n\n#hayminga #bioconstruccion #construccionnatural #arquitecturasustentable #permacultura #construccionentierra #argentina",
-  "placas": [
-    {
-      "archivo": "placa-01.jpg",
-      "url": "https://hayminga.org/assets/ig-novedades/actual/placa-01.jpg",
-      "username": "arteytierrabioconstruccion"
-    }
-  ]
+  "clave": "novedades:2026-12-23",
+  "generado": "2026-12-23",
+  "tipo": "vacio",
+  "eventos_ids": [],
+  "eventos_count": 0,
+  "caption": "",
+  "placas": []
 }
