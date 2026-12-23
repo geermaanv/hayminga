@@ -101,29 +101,60 @@
 
   /* Toggle de contenido: por defecto "completo" (se ve todo); en modo compacto se ocultan los .extra */
   body[data-contenido="compacto"] .extra { display: none !important; }
+
+  @keyframes pulseCTA {
+    0%, 100% { box-shadow: 0 0 0 0 rgb(var(--c-terracota) / 0.45); }
+    50% { box-shadow: 0 0 0 14px rgb(var(--c-terracota) / 0); }
+  }
+  .cta-pulse { animation: pulseCTA 2.2s infinite; }
 </style>
 </head>
-<body class="antialiased" data-paleta="1" data-contenido="completo">
+<body class="antialiased pb-16 md:pb-0" data-paleta="1" data-contenido="completo">
 
-<!-- ======================= PANEL DE REVISIÓN (solo para esta etapa) ======================= -->
-<div id="panelRevision" class="bg-tierra-oscuro text-crema text-xs sm:text-sm px-4 py-2.5 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-  <span class="font-semibold">🎨 Modo revisión —</span>
-  <span class="opacity-80">Paleta:</span>
-  <button class="btnOpcion btnPaleta border border-crema/40 rounded-full px-3 py-1" data-paleta="1" aria-pressed="true">1 · Tierra</button>
-  <button class="btnOpcion btnPaleta border border-crema/40 rounded-full px-3 py-1" data-paleta="2" aria-pressed="false">2 · Bosque</button>
-  <button class="btnOpcion btnPaleta border border-crema/40 rounded-full px-3 py-1" data-paleta="3" aria-pressed="false">3 · Fiesta</button>
-  <span class="opacity-80 ml-2">Contenido:</span>
-  <button class="btnOpcion btnContenido border border-crema/40 rounded-full px-3 py-1" data-contenido="compacto" aria-pressed="false">Compacto</button>
-  <button class="btnOpcion btnContenido border border-crema/40 rounded-full px-3 py-1" data-contenido="completo" aria-pressed="true">Completo</button>
-  <span class="opacity-80 ml-2">Tamaño de texto:</span>
-  <button class="btnOpcion btnEscala border border-crema/40 rounded-full px-3 py-1" data-escala="chico" aria-pressed="false">Chico</button>
-  <button class="btnOpcion btnEscala border border-crema/40 rounded-full px-3 py-1" data-escala="normal" aria-pressed="true">Normal</button>
-  <button class="btnOpcion btnEscala border border-crema/40 rounded-full px-3 py-1" data-escala="grande" aria-pressed="false">Grande</button>
-  <span class="opacity-80 ml-2">Tipografía:</span>
-  <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="1" aria-pressed="true">Editorial</button>
-  <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="2" aria-pressed="false">Moderna</button>
-  <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="3" aria-pressed="false">Cálida</button>
-  <button id="cerrarPanel" class="ml-2 opacity-70 hover:opacity-100 underline">ocultar panel</button>
+<!-- ======================= PANEL DE REVISIÓN (solo para esta etapa, flotante para no tapar el diseño) ======================= -->
+<button id="toggleRevision" class="fixed bottom-24 md:bottom-5 left-4 z-50 bg-tierra-oscuro text-crema rounded-full w-12 h-12 flex items-center justify-center shadow-xl text-xl" aria-label="Mostrar opciones de estilo" title="Opciones de estilo (paleta, tipografía, tamaño)">🎨</button>
+<div id="panelRevision" class="hidden fixed bottom-40 md:bottom-20 left-4 z-50 bg-tierra-oscuro text-crema text-xs rounded-2xl shadow-2xl p-4 w-72 max-w-[85vw] space-y-3">
+  <div class="flex items-center justify-between">
+    <span class="font-semibold">🎨 Modo revisión</span>
+    <button id="cerrarPanel" class="opacity-70 hover:opacity-100">✕</button>
+  </div>
+  <div>
+    <p class="opacity-70 mb-1">Paleta</p>
+    <div class="flex flex-wrap gap-1.5">
+      <button class="btnOpcion btnPaleta border border-crema/40 rounded-full px-3 py-1" data-paleta="1" aria-pressed="true">1 · Tierra</button>
+      <button class="btnOpcion btnPaleta border border-crema/40 rounded-full px-3 py-1" data-paleta="2" aria-pressed="false">2 · Bosque</button>
+      <button class="btnOpcion btnPaleta border border-crema/40 rounded-full px-3 py-1" data-paleta="3" aria-pressed="false">3 · Fiesta</button>
+    </div>
+  </div>
+  <div>
+    <p class="opacity-70 mb-1">Contenido</p>
+    <div class="flex flex-wrap gap-1.5">
+      <button class="btnOpcion btnContenido border border-crema/40 rounded-full px-3 py-1" data-contenido="compacto" aria-pressed="false">Compacto</button>
+      <button class="btnOpcion btnContenido border border-crema/40 rounded-full px-3 py-1" data-contenido="completo" aria-pressed="true">Completo</button>
+    </div>
+  </div>
+  <div>
+    <p class="opacity-70 mb-1">Tamaño de texto</p>
+    <div class="flex flex-wrap gap-1.5">
+      <button class="btnOpcion btnEscala border border-crema/40 rounded-full px-3 py-1" data-escala="chico" aria-pressed="false">Chico</button>
+      <button class="btnOpcion btnEscala border border-crema/40 rounded-full px-3 py-1" data-escala="normal" aria-pressed="true">Normal</button>
+      <button class="btnOpcion btnEscala border border-crema/40 rounded-full px-3 py-1" data-escala="grande" aria-pressed="false">Grande</button>
+    </div>
+  </div>
+  <div>
+    <p class="opacity-70 mb-1">Tipografía</p>
+    <div class="flex flex-wrap gap-1.5">
+      <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="1" aria-pressed="true">Editorial</button>
+      <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="2" aria-pressed="false">Moderna</button>
+      <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="3" aria-pressed="false">Cálida</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= BARRA FIJA DE RESERVA (mobile) ======================= -->
+<div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-terracota text-white px-4 py-3 flex items-center justify-between shadow-2xl">
+  <span class="text-sm font-semibold">Entrada desde $50.000</span>
+  <a href="#entradas" class="bg-white text-terracota font-bold px-5 py-2 rounded-full text-sm">Reservar</a>
 </div>
 
 <!-- ======================= HEADER ======================= -->
@@ -161,36 +192,58 @@
 <section class="hero-bg text-crema relative overflow-hidden">
   <div class="blob w-96 h-96 bg-ocre -top-20 -right-20"></div>
   <div class="blob w-80 h-80 bg-bosque bottom-0 -left-20"></div>
-  <div class="max-w-6xl mx-auto px-5 py-20 md:py-28 grid md:grid-cols-5 gap-10 items-center relative">
+  <div class="max-w-6xl mx-auto px-5 pt-16 pb-24 md:pt-24 md:pb-32 grid md:grid-cols-5 gap-10 items-center relative">
     <div class="md:col-span-3">
       <span class="inline-block bg-ocre/20 border border-ocre/40 text-ocre text-xs font-semibold tracking-wide uppercase px-3 py-1 rounded-full mb-5">6 y 7 de marzo de 2027 · Las Tierras de Avalon, Canning</span>
-      <h1 class="font-display font-semibold text-4xl md:text-6xl lg:text-7xl leading-[1.05] mb-5">1ra Edición del<br><em class="text-ocre not-italic">Festival DeBarro Pisado</em></h1>
+      <h1 class="font-display font-semibold text-5xl md:text-7xl lg:text-8xl leading-[1.02] mb-5">1ra Edición del<br><em class="text-ocre not-italic">Festival DeBarro Pisado</em></h1>
       <p class="font-display italic text-xl md:text-2xl text-crema/90 mb-4">Un fin de semana para encontrarnos con la tierra.</p>
       <p class="text-crema/80 mb-3 max-w-xl">Un evento para seguir compartiendo, aprendiendo y difundiendo la construcción natural.</p>
-      <p class="extra text-crema/80 mb-8 max-w-xl">El barro como punto de encuentro, para seguir construyendo una red: dos días de talleres participativos, charlas, feria agroecológica, gastronomía, música y fogón comunitario, en un predio pensado también para que las infancias tengan su propio espacio.</p>
-      <div class="flex flex-wrap gap-4 mb-8">
-        <a href="#entradas" class="bg-terracota hover:bg-terracota-oscuro text-white font-semibold px-7 py-3.5 rounded-full transition shadow-lg shadow-terracota/30">Reservar mi entrada</a>
+      <p class="extra text-crema/80 mb-6 max-w-xl">El barro como punto de encuentro, para seguir construyendo una red: dos días de talleres participativos, charlas, feria agroecológica, gastronomía, música y fogón comunitario, en un predio pensado también para que las infancias tengan su propio espacio.</p>
+
+      <div id="countdown" class="inline-flex items-center gap-4 bg-crema/10 border border-crema/20 rounded-2xl px-5 py-3 mb-6 backdrop-blur">
+        <div class="text-center"><p class="font-display text-2xl md:text-3xl font-semibold leading-none" id="cdDias">—</p><p class="text-[11px] uppercase tracking-wide text-crema/70">días</p></div>
+        <div class="w-px h-8 bg-crema/20"></div>
+        <p class="text-sm text-crema/80">para vivir el festival</p>
+      </div>
+
+      <div class="flex flex-wrap gap-4 mb-6">
+        <a href="#entradas" class="cta-pulse bg-terracota hover:bg-terracota-oscuro text-white font-bold text-lg px-8 py-4 rounded-full transition shadow-lg shadow-terracota/40">Quiero mi entrada →</a>
         <a href="#talleres" class="border border-crema/40 hover:bg-crema/10 font-semibold px-7 py-3.5 rounded-full transition">Ver talleres</a>
       </div>
+      <p class="text-sm text-crema/70 mb-2">📸 Con el respaldo de la comunidad de <strong>+300.000 seguidores</strong> en Instagram <a href="https://www.instagram.com/debarropisado/" target="_blank" rel="noopener" class="underline">@debarropisado</a></p>
       <div class="extra flex flex-wrap gap-x-6 gap-y-2 text-sm text-crema/70">
         <span>🗓️ 2 días completos</span>
         <span>📍 Las Tierras de Avalon, Canning</span>
         <span>🎟️ Entrada desde $50.000</span>
-        <span>⚠️ Cupos limitados</span>
+        <span>⚠️ Cupos limitados a 400 personas</span>
       </div>
     </div>
     <div class="md:col-span-2 bg-crema text-tierra rounded-2xl p-7 shadow-2xl">
       <p class="font-display text-lg font-semibold mb-4">Lo esencial</p>
-      <ul class="space-y-3 text-sm">
+      <ul class="space-y-3 text-base">
         <li class="flex gap-2"><span class="text-terracota">●</span> 6 y 7 de marzo de 2027</li>
         <li class="flex gap-2"><span class="text-terracota">●</span> Las Tierras de Avalon, Canning, Buenos Aires</li>
         <li class="flex gap-2"><span class="text-terracota">●</span> Talleres, charlas, feria, gastronomía y música</li>
         <li class="flex gap-2"><span class="text-terracota">●</span> Entrada desde $50.000, con opción de acampe</li>
         <li class="flex gap-2"><span class="text-terracota">●</span> Reserva por transferencia, cupos limitados</li>
       </ul>
+      <a href="#entradas" class="mt-5 block text-center bg-terracota hover:bg-terracota-oscuro text-white font-bold py-3 rounded-full transition">Reservar ahora</a>
     </div>
   </div>
+  <div class="absolute bottom-0 left-0 w-full overflow-hidden leading-none pointer-events-none">
+    <svg viewBox="0 0 1440 80" class="w-full h-12 md:h-16" preserveAspectRatio="none"><path d="M0,40 C240,80 480,0 720,20 C960,40 1200,90 1440,40 L1440,80 L0,80 Z" fill="rgb(var(--c-crema))"></path></svg>
+  </div>
 </section>
+
+<!-- ======================= TIRA DE DATOS REALES ======================= -->
+<div class="bg-white border-b border-tierra/10">
+  <div class="max-w-5xl mx-auto px-5 py-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+    <div><p class="font-display text-2xl md:text-3xl font-semibold text-terracota">1ra</p><p class="text-xs md:text-sm text-tierra/60 uppercase tracking-wide">Edición</p></div>
+    <div><p class="font-display text-2xl md:text-3xl font-semibold text-terracota">2</p><p class="text-xs md:text-sm text-tierra/60 uppercase tracking-wide">Días completos</p></div>
+    <div><p class="font-display text-2xl md:text-3xl font-semibold text-terracota">400</p><p class="text-xs md:text-sm text-tierra/60 uppercase tracking-wide">Cupos totales</p></div>
+    <div><p class="font-display text-2xl md:text-3xl font-semibold text-terracota">300K+</p><p class="text-xs md:text-sm text-tierra/60 uppercase tracking-wide">Comunidad IG</p></div>
+  </div>
+</div>
 
 <!-- ======================= SOBRE EL FESTIVAL ======================= -->
 <section id="festival" class="max-w-6xl mx-auto px-5 py-20">
@@ -310,33 +363,36 @@
         <p class="font-display font-semibold text-lg mb-1">General</p>
         <p class="text-3xl font-display font-semibold mb-3">$80.000</p>
         <p class="text-sm text-tierra/70 mb-4">Acceso a los dos días, talleres, charlas y feria.</p>
-        <ul class="extra text-sm space-y-1.5 text-tierra/70">
+        <ul class="extra text-sm space-y-1.5 text-tierra/70 mb-5">
           <li>✓ Acceso completo los dos días</li>
           <li>✓ Talleres y charlas incluidos</li>
           <li>✓ Feria y zona gastronómica</li>
           <li>✓ Música y fogón nocturno</li>
         </ul>
+        <button type="button" class="eligeEntrada w-full bg-terracota hover:bg-terracota-oscuro text-white font-semibold py-2.5 rounded-full transition" data-tipo="General ($80.000)">Elegir esta entrada</button>
       </div>
       <div class="bg-ocre text-tierra rounded-2xl p-7 border border-ocre relative md:scale-105 shadow-xl">
         <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-terracota text-white text-xs font-semibold px-3 py-1 rounded-full">★ Más elegida</span>
         <p class="font-display font-semibold text-lg mb-1">Con acampe</p>
         <p class="text-3xl font-display font-semibold mb-3">$100.000</p>
         <p class="text-sm text-tierra/80 mb-4">Acceso completo + acampe en el predio.</p>
-        <ul class="extra text-sm space-y-1.5 text-tierra/80">
+        <ul class="extra text-sm space-y-1.5 text-tierra/80 mb-5">
           <li>✓ Todo lo de la entrada General</li>
           <li>✓ Acampe en el predio todo el fin de semana</li>
           <li>✓ Vivís el fogón y la noche del festival</li>
         </ul>
+        <button type="button" class="eligeEntrada w-full bg-tierra hover:bg-tierra-oscuro text-crema font-semibold py-2.5 rounded-full transition" data-tipo="Con acampe ($100.000)">Elegir esta entrada</button>
       </div>
       <div class="bg-crema text-tierra rounded-2xl p-7 border border-crema/20">
         <p class="font-display font-semibold text-lg mb-1">Menores de 12</p>
         <p class="text-3xl font-display font-semibold mb-3">$50.000</p>
         <p class="text-sm text-tierra/70 mb-4">Acceso a los dos días junto a un adulto responsable.</p>
-        <ul class="extra text-sm space-y-1.5 text-tierra/70">
+        <ul class="extra text-sm space-y-1.5 text-tierra/70 mb-5">
           <li>✓ Acceso completo los dos días</li>
           <li>✓ Espacio para infancias</li>
           <li>✓ Acompañados por un adulto responsable</li>
         </ul>
+        <button type="button" class="eligeEntrada w-full bg-terracota hover:bg-terracota-oscuro text-white font-semibold py-2.5 rounded-full transition" data-tipo="Menor de 12 ($50.000)">Elegir esta entrada</button>
       </div>
     </div>
 
@@ -523,8 +579,31 @@
     if (guardado) { t.aplicar(guardado); marcarActivo(t.claseBtn, t.atributo, guardado); }
   });
 
+  document.getElementById('toggleRevision').addEventListener('click', function() {
+    document.getElementById('panelRevision').classList.toggle('hidden');
+  });
   document.getElementById('cerrarPanel').addEventListener('click', function() {
-    document.getElementById('panelRevision').style.display = 'none';
+    document.getElementById('panelRevision').classList.add('hidden');
+  });
+
+  // Cuenta regresiva hasta el festival (6 de marzo de 2027, hora de Argentina)
+  (function cuentaRegresiva() {
+    var fecha = new Date('2027-03-06T00:00:00-03:00').getTime();
+    function actualizar() {
+      var dias = Math.max(0, Math.ceil((fecha - Date.now()) / 86400000));
+      document.getElementById('cdDias').textContent = dias;
+    }
+    actualizar();
+    setInterval(actualizar, 60 * 60 * 1000);
+  })();
+
+  // Botones "Elegir esta entrada" -> preseleccionan el tipo y van al formulario
+  document.querySelectorAll('.eligeEntrada').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.getElementById('r_tipo').value = btn.dataset.tipo;
+      document.getElementById('reservaBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('r_nombre').focus({ preventScroll: true });
+    });
   });
 
   // Menú mobile
