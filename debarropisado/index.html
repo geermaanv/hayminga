@@ -22,7 +22,8 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,500&family=Nunito+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Se cargan de una las 3 tipografías del panel de revisión (Editorial/Moderna/Cálida); una vez elegida la definitiva se puede sacar el resto. -->
 
 <script>
   tailwind.config = {
@@ -81,8 +82,17 @@
     --c-crema: 255 248 232;        --c-crema-oscuro: 248 230 190;
   }
 
-  body { font-family: 'Plus Jakarta Sans', sans-serif; background: rgb(var(--c-crema)); color: rgb(var(--c-tierra)); transition: background .2s, color .2s; }
-  .font-display { font-family: 'Fraunces', serif; }
+  :root, body {
+    --font-body: 'Plus Jakarta Sans', sans-serif;
+    --font-display: 'Fraunces', serif;
+  }
+  /* Tipografía 2 · "Moderna" (una sola familia geométrica para todo) */
+  body[data-fuente="2"] { --font-body: 'Poppins', sans-serif; --font-display: 'Poppins', sans-serif; }
+  /* Tipografía 3 · "Cálida" (serif más redonda + sans suave) */
+  body[data-fuente="3"] { --font-body: 'Nunito Sans', sans-serif; --font-display: 'Lora', serif; }
+
+  body { font-family: var(--font-body); background: rgb(var(--c-crema)); color: rgb(var(--c-tierra)); transition: background .2s, color .2s; }
+  .font-display { font-family: var(--font-display); }
   .hero-bg { background: linear-gradient(135deg, rgb(var(--c-barro)) 0%, rgb(var(--c-tierra)) 55%, rgb(var(--c-tierra-oscuro)) 100%); }
   .blob { position: absolute; border-radius: 9999px; filter: blur(60px); opacity: .35; pointer-events: none; }
 
@@ -105,6 +115,14 @@
   <span class="opacity-80 ml-2">Contenido:</span>
   <button class="btnOpcion btnContenido border border-crema/40 rounded-full px-3 py-1" data-contenido="compacto" aria-pressed="false">Compacto</button>
   <button class="btnOpcion btnContenido border border-crema/40 rounded-full px-3 py-1" data-contenido="completo" aria-pressed="true">Completo</button>
+  <span class="opacity-80 ml-2">Tamaño de texto:</span>
+  <button class="btnOpcion btnEscala border border-crema/40 rounded-full px-3 py-1" data-escala="chico" aria-pressed="false">Chico</button>
+  <button class="btnOpcion btnEscala border border-crema/40 rounded-full px-3 py-1" data-escala="normal" aria-pressed="true">Normal</button>
+  <button class="btnOpcion btnEscala border border-crema/40 rounded-full px-3 py-1" data-escala="grande" aria-pressed="false">Grande</button>
+  <span class="opacity-80 ml-2">Tipografía:</span>
+  <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="1" aria-pressed="true">Editorial</button>
+  <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="2" aria-pressed="false">Moderna</button>
+  <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="3" aria-pressed="false">Cálida</button>
   <button id="cerrarPanel" class="ml-2 opacity-70 hover:opacity-100 underline">ocultar panel</button>
 </div>
 
@@ -477,35 +495,37 @@
   aplicarConfigAlDom();
   cargarParametros();
 
-  // ============ Panel de revisión: paleta + contenido ============
-  function marcarActivo(grupo, valor) {
-    document.querySelectorAll(grupo).forEach(function(b) {
-      b.setAttribute('aria-pressed', b.dataset.paleta === valor || b.dataset.contenido === valor ? 'true' : 'false');
+  // ============ Panel de revisión: paleta, contenido, tamaño de texto, tipografía ============
+  var ESCALAS = { chico: '93%', normal: '100%', grande: '112%' };
+  var TOGGLES = [
+    { claseBtn: 'btnPaleta', atributo: 'paleta', storageKey: 'debarropisado_paleta', aplicar: function(v) { document.body.dataset.paleta = v; } },
+    { claseBtn: 'btnContenido', atributo: 'contenido', storageKey: 'debarropisado_contenido', aplicar: function(v) { document.body.dataset.contenido = v; } },
+    { claseBtn: 'btnEscala', atributo: 'escala', storageKey: 'debarropisado_escala', aplicar: function(v) { document.documentElement.style.fontSize = ESCALAS[v] || ESCALAS.normal; } },
+    { claseBtn: 'btnFuente', atributo: 'fuente', storageKey: 'debarropisado_fuente', aplicar: function(v) { document.body.dataset.fuente = v; } },
+  ];
+
+  function marcarActivo(claseBtn, atributo, valor) {
+    document.querySelectorAll('.' + claseBtn).forEach(function(b) {
+      b.setAttribute('aria-pressed', b.dataset[atributo] === valor ? 'true' : 'false');
     });
   }
-  document.querySelectorAll('.btnPaleta').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      document.body.dataset.paleta = btn.dataset.paleta;
-      localStorage.setItem('debarropisado_paleta', btn.dataset.paleta);
-      marcarActivo('.btnPaleta', btn.dataset.paleta);
+
+  TOGGLES.forEach(function(t) {
+    document.querySelectorAll('.' + t.claseBtn).forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var valor = btn.dataset[t.atributo];
+        t.aplicar(valor);
+        localStorage.setItem(t.storageKey, valor);
+        marcarActivo(t.claseBtn, t.atributo, valor);
+      });
     });
+    var guardado = localStorage.getItem(t.storageKey);
+    if (guardado) { t.aplicar(guardado); marcarActivo(t.claseBtn, t.atributo, guardado); }
   });
-  document.querySelectorAll('.btnContenido').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      document.body.dataset.contenido = btn.dataset.contenido;
-      localStorage.setItem('debarropisado_contenido', btn.dataset.contenido);
-      marcarActivo('.btnContenido', btn.dataset.contenido);
-    });
-  });
+
   document.getElementById('cerrarPanel').addEventListener('click', function() {
     document.getElementById('panelRevision').style.display = 'none';
   });
-  (function restaurarPreferencias() {
-    var paleta = localStorage.getItem('debarropisado_paleta');
-    var contenido = localStorage.getItem('debarropisado_contenido');
-    if (paleta) { document.body.dataset.paleta = paleta; marcarActivo('.btnPaleta', paleta); }
-    if (contenido) { document.body.dataset.contenido = contenido; marcarActivo('.btnContenido', contenido); }
-  })();
 
   // Menú mobile
   document.getElementById('menuBtn').addEventListener('click', () => {
