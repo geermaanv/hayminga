@@ -151,7 +151,7 @@
 
 <!-- ======================= BARRA FIJA DE RESERVA (mobile) ======================= -->
 <div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-terracota text-white px-4 py-3 flex items-center justify-between shadow-2xl">
-  <span class="text-sm font-semibold">Entrada desde $50.000</span>
+  <span class="text-sm font-semibold">Entradas desde $80.000</span>
   <a href="#entradas" class="bg-white text-terracota font-bold px-5 py-2 rounded-full text-sm">Reservar</a>
 </div>
 
@@ -208,7 +208,7 @@
       <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-crema/70">
         <span>🗓️ 2 días completos</span>
         <span>📍 Las Tierras de Avalon, Canning</span>
-        <span>🎟️ Entrada desde $50.000</span>
+        <span>🎟️ Entradas adultos desde $80.000 (menores $50.000)</span>
       </div>
     </div>
     <div class="md:col-span-2 bg-crema text-tierra rounded-2xl p-7 shadow-2xl">
@@ -217,7 +217,7 @@
         <li class="flex gap-2"><span class="text-terracota">●</span> 6 y 7 de marzo de 2027</li>
         <li class="flex gap-2"><span class="text-terracota">●</span> Las Tierras de Avalon, Canning, Buenos Aires</li>
         <li class="flex gap-2"><span class="text-terracota">●</span> Talleres, charlas, feria, gastronomía y música</li>
-        <li class="flex gap-2"><span class="text-terracota">●</span> Entrada desde $50.000, con opción de acampe</li>
+        <li class="flex gap-2"><span class="text-terracota">●</span> Entradas adultos desde $80.000 (menores $50.000), con opción de acampe</li>
         <li class="flex gap-2"><span class="text-terracota">●</span> Estacionamiento gratuito incluido</li>
         <li class="flex gap-2"><span class="text-terracota">●</span> Pagás por Mercado Pago o transferencia</li>
       </ul>
@@ -278,7 +278,7 @@
     <div class="text-center max-w-2xl mx-auto mb-10">
       <p class="text-terracota font-semibold text-sm uppercase tracking-wide mb-2">Técnicas de bioconstrucción</p>
       <h2 class="font-display font-semibold text-3xl md:text-4xl text-tierra">Lo que vas a poder aprender</h2>
-      <p class="extra text-tierra/70 mt-3">Diferentes técnicas de bioconstrucción, pensadas para recorrer en talleres prácticos a lo largo de todo el fin de semana.</p>
+      <p class="extra text-tierra/70 mt-3">Son talleres participativos: vas a meter las manos en el barro, no son demostraciones. Algunos pueden coincidir en el mismo horario — la grilla final define cómo se organizan.</p>
     </div>
     <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
       <div class="bg-crema border border-tierra/10 rounded-xl p-4"><p class="font-display font-semibold mb-1">Quincha</p><p class="extra text-xs text-tierra/60">Estructura de madera o caña revestida en barro y paja.</p></div>
@@ -454,6 +454,18 @@
       <div class="border border-tierra/10 rounded-xl">
         <button class="faqBtn w-full text-left px-5 py-4 font-medium flex justify-between items-center">¿Se puede acampar?<span class="faqIcon">+</span></button>
         <div class="faqPanel hidden px-5 pb-4 text-sm text-tierra/70">Sí, con la entrada "Con acampe". Más detalles sobre qué llevar se publican antes del evento.</div>
+      </div>
+      <div class="border border-tierra/10 rounded-xl">
+        <button class="faqBtn w-full text-left px-5 py-4 font-medium flex justify-between items-center">¿La entrada incluye comida?<span class="faqIcon">+</span></button>
+        <div class="faqPanel hidden px-5 pb-4 text-sm text-tierra/70">No, la entrada da acceso a talleres, charlas, feria y música. La comida es aparte, en los puestos de la feria gastronómica. Vamos a confirmar antes del evento si hay opciones vegetarianas, veganas o sin TACC.</div>
+      </div>
+      <div class="border border-tierra/10 rounded-xl">
+        <button class="faqBtn w-full text-left px-5 py-4 font-medium flex justify-between items-center">¿Qué pasa si llueve?<span class="faqIcon">+</span></button>
+        <div class="faqPanel hidden px-5 pb-4 text-sm text-tierra/70">El festival es al aire libre. Todavía estamos terminando de definir el plan para un día de lluvia — si hace falta reorganizar algo, avisamos por los mismos canales de contacto.</div>
+      </div>
+      <div class="border border-tierra/10 rounded-xl">
+        <button class="faqBtn w-full text-left px-5 py-4 font-medium flex justify-between items-center">¿Puedo transferir o cancelar mi entrada?<span class="faqIcon">+</span></button>
+        <div class="faqPanel hidden px-5 pb-4 text-sm text-tierra/70">Todavía no tenemos una política de devolución definida. Si no podés asistir, escribinos por WhatsApp y lo vemos caso por caso.</div>
       </div>
       <div class="border border-tierra/10 rounded-xl">
         <button class="faqBtn w-full text-left px-5 py-4 font-medium flex justify-between items-center">¿Hay actividades para chicos?<span class="faqIcon">+</span></button>
@@ -662,7 +674,15 @@
     const tipo = document.getElementById('r_tipo').value;
     const cantidad = document.getElementById('r_cantidad').value;
 
-    const mensaje = `Hola! Quiero reservar entrada al Festival DeBarro Pisado.\nNombre: ${nombre} ${apellido}\nEmail: ${email}\nTeléfono: ${telefono}\nTipo de entrada: ${tipo}\nCantidad: ${cantidad}`;
+    const PRECIOS_POR_TIPO = {
+      'General ($80.000)': 80000,
+      'Con acampe ($100.000)': 100000,
+      'Menor de 12 ($50.000)': 50000,
+    };
+    const precioUnitario = PRECIOS_POR_TIPO[tipo] || 0;
+    const montoTotal = precioUnitario * Number(cantidad || 1);
+
+    const mensaje = `Hola! Quiero reservar entrada al Festival DeBarro Pisado.\nNombre: ${nombre} ${apellido}\nEmail: ${email}\nTeléfono: ${telefono}\nTipo de entrada: ${tipo}\nCantidad: ${cantidad}\nMonto a transferir: $${montoTotal.toLocaleString('es-AR')}`;
 
     if (APPS_SCRIPT_RESERVAS_URL !== 'PENDIENTE') {
       // text/plain evita el preflight CORS que Apps Script no responde bien.
