@@ -105,6 +105,14 @@
     50% { box-shadow: 0 0 0 14px rgb(var(--c-terracota) / 0); }
   }
   .cta-pulse { animation: pulseCTA 2.2s infinite; }
+
+  /* Degradé arcoíris tomado del flyer real para "En Las Tierras de Avalon" */
+  .text-arcoiris {
+    background: linear-gradient(90deg, #f472b6, #fb923c, #facc15, #2dd4bf);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
 </style>
 </head>
 <body class="antialiased pb-16 md:pb-0" data-paleta="2" data-contenido="completo" data-fuente="2">
@@ -189,39 +197,40 @@
   <div class="blob w-80 h-80 bg-bosque bottom-0 -left-20"></div>
   <div class="max-w-6xl mx-auto px-5 pt-16 pb-24 md:pt-24 md:pb-32 grid md:grid-cols-5 gap-10 items-center relative">
     <div class="md:col-span-3">
-      <span class="inline-block bg-ocre/20 border border-ocre/40 text-ocre text-xs font-semibold tracking-wide uppercase px-3 py-1 rounded-full mb-5">Primera edición</span>
+      <span class="inline-block bg-ocre text-tierra-oscuro text-xs font-bold tracking-wide uppercase px-3 py-1.5 rounded-full mb-5">Primera edición</span>
       <h1 class="font-display font-semibold text-5xl md:text-7xl lg:text-8xl leading-[1.02] mb-3">Festival<br><em class="text-ocre not-italic">Debarro Pisado</em></h1>
-      <p class="font-display italic text-xl md:text-2xl text-crema/90 mb-5">En Las Tierras de Avalon</p>
-      <span class="inline-block bg-crema text-tierra font-semibold px-5 py-2 rounded-full mb-6">6 y 7 de Marzo · Las Tierras de Avalon, Canning, Bs. As.</span>
-      <p class="text-crema/80 mb-6 max-w-xl">Un evento para seguir compartiendo, aprendiendo y difundiendo la construcción natural.</p>
+      <p class="font-display italic text-xl md:text-2xl font-semibold mb-4"><span class="text-arcoiris">En Las Tierras de Avalon</span></p>
+      <p class="font-display font-bold text-3xl md:text-4xl text-ocre mb-1">6 y 7 de Marzo</p>
+      <p class="text-crema/80 font-medium mb-6">Las Tierras de Avalon, Canning, Bs. As.</p>
+      <p class="text-crema/90 text-lg mb-8 max-w-xl">Un evento para seguir compartiendo, aprendiendo y difundiendo la construcción natural.</p>
 
-      <div id="countdown" class="inline-flex items-center gap-4 bg-crema/10 border border-crema/20 rounded-2xl px-5 py-3 mb-6 backdrop-blur">
-        <div class="text-center"><p class="font-display text-2xl md:text-3xl font-semibold leading-none" id="cdDias">—</p><p class="text-[11px] uppercase tracking-wide text-crema/70">días</p></div>
-        <div class="w-px h-8 bg-crema/20"></div>
-        <p class="text-sm text-crema/80">para vivir el festival</p>
-      </div>
-
-      <div class="flex flex-wrap gap-4 mb-6">
+      <div class="flex flex-wrap items-center gap-5 mb-7">
         <a href="#entradas" class="cta-pulse bg-terracota hover:bg-terracota-oscuro text-white font-bold text-lg px-8 py-4 rounded-full transition shadow-lg shadow-terracota/40">Quiero mi entrada →</a>
-        <a href="#talleres" class="border border-crema/40 hover:bg-crema/10 font-semibold px-7 py-3.5 rounded-full transition">Ver talleres</a>
+        <a href="#festival" class="text-crema/80 hover:text-crema font-semibold underline underline-offset-4 decoration-crema/40">Más info ↓</a>
       </div>
-      <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-crema/70">
+      <div class="flex flex-wrap gap-x-6 gap-y-2 text-base text-crema/90 font-medium">
         <span>🗓️ 2 días completos</span>
         <span>📍 Las Tierras de Avalon, Canning</span>
         <span>🎟️ Entradas adultos desde $80.000 (menores $50.000)</span>
       </div>
     </div>
-    <div class="md:col-span-2 bg-crema text-tierra rounded-2xl p-7 shadow-2xl">
-      <p class="font-display text-lg font-semibold mb-4">Lo esencial</p>
-      <ul class="space-y-3 text-base">
-        <li class="flex gap-2"><span class="text-terracota">●</span> 6 y 7 de marzo de 2027</li>
-        <li class="flex gap-2"><span class="text-terracota">●</span> Las Tierras de Avalon, Canning, Buenos Aires</li>
-        <li class="flex gap-2"><span class="text-terracota">●</span> Talleres, charlas, feria, gastronomía y música</li>
-        <li class="flex gap-2"><span class="text-terracota">●</span> Entradas adultos desde $80.000 (menores $50.000), con opción de acampe</li>
-        <li class="flex gap-2"><span class="text-terracota">●</span> Estacionamiento gratuito incluido</li>
-        <li class="flex gap-2"><span class="text-terracota">●</span> Pagás por Mercado Pago o transferencia</li>
-      </ul>
-      <a href="#entradas" class="mt-5 block text-center bg-terracota hover:bg-terracota-oscuro text-white font-bold py-3 rounded-full transition">Reservar ahora</a>
+    <div class="md:col-span-2">
+      <div id="countdown" class="flex items-center justify-center gap-4 bg-terracota text-white rounded-2xl px-5 py-4 mb-3 shadow-lg shadow-terracota/30">
+        <div class="text-center"><p class="font-display text-4xl font-bold leading-none" id="cdDias">—</p><p class="text-[11px] uppercase tracking-wide text-white/80">días</p></div>
+        <div class="w-px h-10 bg-white/30"></div>
+        <p class="font-semibold">para vivir el festival</p>
+      </div>
+      <div class="bg-crema text-tierra rounded-2xl p-7 shadow-2xl">
+        <p class="font-display text-lg font-semibold mb-4">Lo esencial</p>
+        <ul class="space-y-3 text-base">
+          <li class="flex gap-2"><span class="text-terracota">●</span> 6 y 7 de marzo de 2027</li>
+          <li class="flex gap-2"><span class="text-terracota">●</span> Las Tierras de Avalon, Canning, Buenos Aires</li>
+          <li class="flex gap-2"><span class="text-terracota">●</span> Talleres, charlas, feria, gastronomía y música</li>
+          <li class="flex gap-2"><span class="text-terracota">●</span> Entradas adultos desde $80.000 (menores $50.000), con opción de acampe</li>
+          <li class="flex gap-2"><span class="text-terracota">●</span> Estacionamiento gratuito incluido</li>
+          <li class="flex gap-2"><span class="text-terracota">●</span> Pagás por Mercado Pago o transferencia</li>
+        </ul>
+      </div>
     </div>
   </div>
   <div class="absolute bottom-0 left-0 w-full overflow-hidden leading-none pointer-events-none">
