@@ -2000,6 +2000,30 @@ El informe diario (`import/src/notificar_run.py`) tenía demasiado ruido operati
 2. **Suscripción simple a la agenda semanal por mail (`index.html` + `Code.gs` + `notificar_run.py`):** formulario de 1 campo antes del footer que guarda en la nueva hoja `Suscriptores` (`Email`, `FechaAlta`, `Activo`, `TokenBaja`, deduplicado y con reactivación). `enviarResumenDirectorio_` en `Code.gs` suma los suscriptores activos al envío de los martes (deduplicados contra `Directorio`, respetando `MailApp.getRemainingDailyQuota()`) y agrega link de baja en 1 clic (`doGet?accion=desuscribir&token=...`). El informe diario muestra `📩 Suscriptores mail: N` cuando es `> 0`.
 3. **Limpieza automática semanal de `?pendientes` vencidos (`enviar-resumen.yml`):** ejecuta `limpiar_pendientes_vencidos.py --escribir` cada martes antes del resumen semanal (`continue-on-error: true`) para que la cola de revisión no acumule eventos pasados.
 
+## Festival DeBarro Pisado: una página de venta aparte (23-24/12)
+
+Maximiliano, socio de hayminga, pidió ayuda para vender las entradas de
+un festival de bioconstrucción. Se armó en `debarropisado/`, sin tocar el
+sitio principal ni el importador. Lo que quedó aprendido:
+
+- **La captura temprana ahorra vueltas.** Varios rediseños se rechazaron
+  recién al verlos terminados. Funcionó mostrar una captura antes de
+  pulir.
+- **El flyer era la identidad que faltaba.** Los primeros diseños no lo
+  usaban. El que gustó sale de ahí: título, colores y capas de tierra.
+- **Vender un festival no es vender un curso.** El organizador leyó la
+  página como una capacitación: abría con "aprender", y los talleres
+  ocupaban tres pantallas de celular antes de nombrar la música. Se dio
+  vuelta el orden y se recuperó la frase de su propio documento, que un
+  rediseño había perdido.
+- **Un precio por mes necesita un link de pago por mes.** Los links de
+  Mercado Pago cobran un monto fijo. Mientras falten los de enero, cada
+  botón dice cuánto cobra, para que nadie pague de más sin saberlo.
+
+Los generadores de imágenes y las pruebas vivían en una carpeta temporal
+y se perdían con la sesión. Ahora están en `debarropisado/herramientas/`,
+y las reglas en `debarropisado/CLAUDE.md`.
+
 ## Métricas a monitorear
 
 **Ahora (F1):**

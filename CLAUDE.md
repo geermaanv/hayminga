@@ -17,6 +17,7 @@ Guidance for Claude Code when working on hayminga.org.
 - **Frontend** (`index.html`, `vendor/leaflet/`, `_headers`, `CNAME`): single static-page site on hayminga.org (GitHub Pages). Vanilla JS + Leaflet, no build. Reads events from a Google Sheet via GViz JSON at load time. Also serves bot-generated static SEO pages (`evento/<id>/`, `eventos/<provincia>/`, `sitemap.xml`, `robots.txt`) maintained daily by `import/src/generar_seo.py` without touching `index.html`.
 - **Importer** (`import/`): Python pipeline that populates the Sheet. Runs on GitHub Actions cron.
 - **Apps Script** (`import/apps-script/Code.gs`): web form, mail intake queue, `?pendientes` review, weekly digest. **This file is a mirror** — changes only sync after manual deployment at script.google.com (Implementar → Gestionar implementaciones → Nueva versión).
+- **Festival landing** (`debarropisado/`): standalone ticket-sales page at hayminga.org/debarropisado/, unrelated to the importer and the events Sheet. Its own rules, prices, image generators and tests are documented in `debarropisado/CLAUDE.md` — read that before touching it.
 
 **Frontend ↔ Importer coupling:** column layout in `src/sheets.py`. Always append new columns at the end; existing positions are load-bearing.
 
