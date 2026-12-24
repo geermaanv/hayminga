@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://hayminga.org/debarropisado/">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#3a2017">
-<!-- Precios, alias, WhatsApp y links de Mercado Pago: se editan en la hoja "Festival DeBarro Pisado - Parámetros" (los montos y los descuentos por compra anticipada están en BASE y ETAPAS, en este archivo). -->
+<!-- Precios, alias, WhatsApp y links de Mercado Pago: se editan en la hoja "Festival DeBarro Pisado - Parámetros" (los montos y los descuentos por compra anticipada están en ETAPAS, en este archivo). -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&display=swap" rel="stylesheet">
@@ -130,7 +130,7 @@ a{color:inherit}
 .precio{font:400 clamp(2.3rem,3.6vw,3.1rem)/1 var(--disp);margin:2px 0 16px}
 .antes{margin-top:10px;font-weight:600}
 .antes[hidden]+.precio{margin-top:12px}
-.antes s{text-decoration-thickness:2px}
+.antes s{margin-right:8px;text-decoration-thickness:2px}
 .boleto .auto{display:flex;align-items:center;gap:10px;margin-top:auto;font-weight:700}
 .auto::before{content:"P";flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:6px;background:#2a7a73;color:#fff;font:700 1.15rem/1 var(--txt)}
 .boleto p{margin-bottom:24px}
@@ -382,18 +382,19 @@ footer a{display:inline-block;padding:5px 0}
   var CONFIG = { whatsapp: '', alias: '', titular: '', mp: {} };
   // Cada etapa vale hasta el instante "hasta" (hora de Argentina). Los links de Mercado Pago tienen
   // monto fijo: cada etapa usa los suyos, y si falta uno se ofrece la transferencia al precio vigente.
-  var BASE = { general: 80000, acampe: 100000, menor: 50000 };
+  // Los links sin sufijo cobran los precios de febrero (80.000, 100.000 y 50.000).
   var ETAPAS = [
-    { descuento: 10, sufijo: '_Enero', hasta: '2027-02-01T00:00:00-03:00', limite: '31 de enero', despues: 'En febrero baja a 5%. En marzo, precio completo.' },
-    { descuento: 5, sufijo: '_Febrero', hasta: '2027-03-01T00:00:00-03:00', limite: '28 de febrero', despues: 'En marzo, precio completo.' },
-    { descuento: 0, sufijo: '', hasta: null }
+    { sufijo: '_Enero', hasta: '2027-02-01T00:00:00-03:00', limite: '31 de enero', titulo: 'El precio más bajo, hasta el 31 de enero', despues: 'El 1 de febrero sube, y en marzo vuelve a subir.', sube: 'El 1 de febrero sube a ', precios: { general: 70000, acampe: 90000, menor: 45000 } },
+    { sufijo: '', hasta: '2027-03-01T00:00:00-03:00', limite: '28 de febrero', titulo: 'Compra anticipada hasta el 28 de febrero', despues: 'El 1 de marzo pasa a precio completo.', sube: 'El 1 de marzo sube a ', precios: { general: 80000, acampe: 100000, menor: 50000 } },
+    { sufijo: '_Marzo', hasta: null, precios: { general: 90000, acampe: 110000, menor: 55000 } }
   ];
+  var FINAL = ETAPAS[ETAPAS.length - 1].precios;
   var NOMBRES = { general: 'General', acampe: 'Con acampe', menor: 'Menor de 12' };
   var CLAVES_MP = { general: 'LinkMP_General', acampe: 'LinkMP_ConAcampe', menor: 'LinkMP_Menor' };
   function indiceEtapa() {
     for (var i = 0; i < ETAPAS.length; i++) if (!ETAPAS[i].hasta || Date.now() < new Date(ETAPAS[i].hasta)) return i;
   }
-  function precio(tipo) { return BASE[tipo] * (100 - ETAPAS[indiceEtapa()].descuento) / 100; }
+  function precio(tipo) { return ETAPAS[indiceEtapa()].precios[tipo]; }
   function pesos(n) { return '$' + n.toLocaleString('es-AR'); }
   function etiqueta(tipo) { return NOMBRES[tipo] + ' (' + pesos(precio(tipo)) + ')'; }
   // Registra cada reserva en la pestaña "Reservas" (ver apps-script/Reservas.gs).
@@ -430,19 +431,19 @@ footer a{display:inline-block;padding:5px 0}
 
   var etapaPintada = -1;
   function pintarPrecios() {
-    var actual = indiceEtapa(), e = ETAPAS[actual];
+    var actual = indiceEtapa(), e = ETAPAS[actual], prox = ETAPAS[actual + 1];
     if (actual === etapaPintada) return;
     etapaPintada = actual;
-    $('oferta').hidden = !e.descuento;
-    $('oferta').innerHTML = e.descuento ? '<strong>' + e.descuento + '% de descuento hasta el ' + e.limite + '</strong> <span>' + e.despues + '</span>' : '';
+    $('oferta').hidden = !prox;
+    $('oferta').innerHTML = prox ? '<strong>' + e.titulo + '</strong> <span>' + e.despues + '</span>' : '';
     document.querySelectorAll('[data-precio]').forEach(function (n) { n.textContent = pesos(precio(n.dataset.precio)); });
-    document.querySelectorAll('[data-antes]').forEach(function (n) { n.hidden = !e.descuento; n.innerHTML = '<s>' + pesos(BASE[n.dataset.antes]) + '</s>'; });
+    document.querySelectorAll('[data-antes]').forEach(function (n) { var k = n.dataset.antes; n.hidden = !prox; n.innerHTML = '<s>' + pesos(FINAL[k]) + '</s> Ahorrás ' + pesos(FINAL[k] - e.precios[k]); });
     var elegido = $('r_tipo').value || 'general';
     $('r_tipo').innerHTML = Object.keys(NOMBRES).map(function (k) { return '<option value="' + k + '">' + etiqueta(k) + '</option>'; }).join('');
     $('r_tipo').value = elegido;
-    $('precioPortada').innerHTML = pesos(precio('general')) + ' los dos días, con estacionamiento\u00a0gratis.' + (e.descuento ? '<br>' + e.descuento + '% de descuento hasta el ' + e.limite + '.' : '');
-    $('precioFija').textContent = pesos(precio('general')) + (e.descuento ? ', ' + e.descuento + '% menos' : '');
-    $('plazoFija').textContent = e.descuento ? 'Hasta el ' + e.limite : '6 y 7 de marzo';
+    $('precioPortada').innerHTML = pesos(precio('general')) + ' los dos días, con estacionamiento\u00a0gratis.' + (prox ? '<br>' + e.sube + pesos(prox.precios.general) + '.' : '');
+    $('precioFija').textContent = pesos(precio('general'));
+    $('plazoFija').textContent = prox ? 'Hasta el ' + e.limite : '6 y 7 de marzo';
     calcularTotal();
   }
 
