@@ -508,6 +508,11 @@
     topePorCuentaARS: 2000000,
   };
 
+  // Apps Script Web App que registra cada reserva en la pestaña "Reservas" de
+  // la hoja de Parámetros (ver debarropisado/apps-script/Reservas.gs). Se
+  // actualiza a mano con la URL real una vez que esté deployado.
+  var APPS_SCRIPT_RESERVAS_URL = 'PENDIENTE';
+
   var PARAMS_SHEET_ID = '1WPB7344tRYLT2XZ4VZ1Ow08n4ZtVfBrC3Sshfu9pNYU';
   var PARAMS_API_URL = 'https://docs.google.com/spreadsheets/d/' + PARAMS_SHEET_ID + '/gviz/tq?tqx=out:json&sheet=Sheet1&headers=1';
 
@@ -658,6 +663,16 @@
     const cantidad = document.getElementById('r_cantidad').value;
 
     const mensaje = `Hola! Quiero reservar entrada al Festival DeBarro Pisado.\nNombre: ${nombre} ${apellido}\nEmail: ${email}\nTeléfono: ${telefono}\nTipo de entrada: ${tipo}\nCantidad: ${cantidad}`;
+
+    if (APPS_SCRIPT_RESERVAS_URL !== 'PENDIENTE') {
+      // text/plain evita el preflight CORS que Apps Script no responde bien.
+      fetch(APPS_SCRIPT_RESERVAS_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ nombre, apellido, email, telefono, tipo, cantidad }),
+      }).catch(function(err) { console.warn('No se pudo registrar la reserva en la planilla.', err); });
+    }
 
     if (CONFIG.whatsappNumero !== 'PENDIENTE') {
       window.open('https://wa.me/' + CONFIG.whatsappNumero + '?text=' + encodeURIComponent(mensaje), '_blank');
