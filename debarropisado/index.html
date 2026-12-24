@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Festival DeBarro Pisado | 6 y 7 de marzo de 2027, Canning</title>
-<meta name="description" content="Dos días para aprender a construir con tierra. Talleres de quincha, adobe, revoques, estufas y techos vivos, con charlas, feria, música y fogón. Entradas desde $80.000.">
+<meta name="description" content="Dos días para aprender a construir con tierra. Talleres de quincha, adobe, revoques, estufas y techos vivos, con charlas, feria, música y fogón.">
 <meta property="og:title" content="Festival DeBarro Pisado, 6 y 7 de marzo">
 <meta property="og:description" content="Dos días para aprender a construir con tierra. Las Tierras de Avalon, Canning.">
 <meta property="og:image" content="https://hayminga.org/debarropisado/assets/flyer.jpg">
 <meta property="og:url" content="https://hayminga.org/debarropisado/">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#3a2017">
-<!-- Precios, alias, WhatsApp y links de Mercado Pago: se editan en la hoja "Festival DeBarro Pisado - Parámetros" (los montos visibles están en este archivo). -->
+<!-- Precios, alias, WhatsApp y links de Mercado Pago: se editan en la hoja "Festival DeBarro Pisado - Parámetros" (los montos y los descuentos por compra anticipada están en ETAPAS, en este archivo). -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&display=swap" rel="stylesheet">
@@ -20,7 +20,7 @@
 :root{
   --choco:#3a2017; --choco-2:#4a2a1e; --choco-3:#2a1610;
   --hueso:#f6eee2; --papel:#efe0c8; --arena:#dcc094;
-  --coral:#ec5f47; --coral-2:#f4745c; --rosa:#e0559b; --naranja:#f0a04b; --verde:#4fa79c;
+  --coral:#c8432b; --coral-2:#b83a24; --rosa:#e0559b; --naranja:#f0a04b; --verde:#4fa79c;
   --disp:"Bungee",Impact,sans-serif; --txt:"Bricolage Grotesque",system-ui,sans-serif;
   --marco:clamp(20px,5vw,72px);
 }
@@ -34,9 +34,9 @@ p{text-wrap:pretty}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--naranja);outline-offset:3px;border-radius:4px}
 .marco{width:min(1280px,100%);margin-inline:auto;padding-inline:var(--marco)}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:.7em 1.5em;border:0;border-radius:8px;background:var(--coral);color:#2a0f09;font:700 1.125rem/1.2 var(--txt);text-decoration:none;text-align:center;cursor:pointer;box-shadow:0 5px 0 #9c3321;transition:transform .12s,box-shadow .12s,background .15s}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:.7em 1.5em;border:0;border-radius:8px;background:var(--coral);color:#fff;font:700 1.125rem/1.2 var(--txt);text-decoration:none;text-align:center;cursor:pointer;box-shadow:0 5px 0 #85260f;transition:transform .12s,box-shadow .12s,background .15s}
 .btn:hover{background:var(--coral-2)}
-.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #9c3321}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #85260f}
 .btn--linea{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
 .btn--linea:hover{background:rgb(246 238 226/.12)}
 .btn--linea:active{box-shadow:inset 0 0 0 2px currentColor}
@@ -53,7 +53,8 @@ a{color:inherit}
 /* Portada: el muro */
 .muro{position:relative;min-height:100svh;display:flex;flex-direction:column;background:var(--choco-2) url(assets/img/tierra.webp) center/cover;isolation:isolate;overflow:hidden}
 .muro .marco{flex:1;display:flex;flex-direction:column;justify-content:center;padding-block:clamp(28px,5vh,64px) 20px}
-.titulo{display:grid;gap:clamp(6px,1vw,14px);width:min(100%,calc((100svh - 550px)*3.05));min-width:min(100%,560px)}
+.edicion{font:400 clamp(1.05rem,1.7vw,1.4rem)/1.1 var(--disp);text-transform:uppercase;color:var(--arena);margin-bottom:clamp(10px,1.6vh,18px)}
+.titulo{display:grid;gap:clamp(6px,1vw,14px);width:min(100%,calc((100svh - 610px)*3.05));min-width:min(100%,560px)}
 .titulo img{width:100%}
 .titulo .av{width:86%}
 .pie{display:grid;grid-template-columns:1fr auto;gap:28px 56px;align-items:end;margin-top:clamp(22px,3.6vh,40px)}
@@ -61,7 +62,7 @@ a{color:inherit}
 .pie p.promesa{margin-top:12px;font-size:clamp(1.125rem,1.5vw,1.35rem);max-width:34em}
 .compra{display:grid;gap:12px;justify-items:start}
 .compra .btn{font-size:1.25rem;min-height:64px;padding-inline:1.7em}
-.compra small{font-size:1rem;color:var(--papel)}
+.compra small{text-wrap:balance;font-size:1rem;color:var(--papel)}
 .capas{position:relative;height:clamp(170px,29vh,320px);flex:none;-webkit-mask:linear-gradient(transparent,#000 16%);mask:linear-gradient(transparent,#000 16%)}
 .capas i{position:absolute;left:0;right:0;height:14.6%;background:url(assets/img/capas.webp) 0 0/100% 685%}
 @media (prefers-reduced-motion:no-preference){
@@ -115,6 +116,10 @@ a{color:inherit}
 .entradas{background:var(--papel);color:var(--choco);padding-block:clamp(64px,9vw,120px)}
 .entradas header{max-width:46em;margin-bottom:clamp(32px,4vw,56px)}
 .entradas header p{margin-top:16px;font-size:1.2rem}
+.oferta{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 28px;margin-bottom:28px;padding:18px 26px 20px;border-radius:12px;background:var(--naranja);color:#2a0f09}
+.oferta[hidden]{display:none}
+.oferta strong{font:400 clamp(1.5rem,3vw,2.3rem)/1.1 var(--disp);text-transform:uppercase}
+.oferta span{font-weight:600}
 .boletos{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
 .boleto{display:flex;flex-direction:column;filter:drop-shadow(0 10px 18px rgb(58 32 23/.22))}
 .boleto .foto{height:120px;border-radius:12px 12px 0 0;background:var(--f) var(--p,center)/cover}
@@ -122,9 +127,14 @@ a{color:inherit}
   -webkit-mask:radial-gradient(circle 11px at 0 0,transparent 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 11px at 100% 0,transparent 98%,#000) 100% 0/51% 100% no-repeat;
   mask:radial-gradient(circle 11px at 0 0,transparent 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 11px at 100% 0,transparent 98%,#000) 100% 0/51% 100% no-repeat}
 .boleto h3{font-size:1.5rem}
-.precio{font:400 clamp(2.3rem,3.6vw,3.1rem)/1 var(--disp);margin:10px 0 14px}
+.precio{font:400 clamp(2.3rem,3.6vw,3.1rem)/1 var(--disp);margin:2px 0 16px}
+.antes{margin-top:10px;font-weight:600}
+.antes[hidden]+.precio{margin-top:12px}
+.antes s{margin-right:8px;text-decoration-thickness:2px}
+.boleto .auto{display:flex;align-items:center;gap:10px;margin-top:auto;font-weight:700}
+.auto::before{content:"P";flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:6px;background:#2a7a73;color:#fff;font:700 1.15rem/1 var(--txt)}
 .boleto p{margin-bottom:24px}
-.boleto .btn{margin-top:auto;width:100%}
+.boleto .btn{width:100%}
 .boleto .otra{margin-top:12px;min-height:44px;background:none;border:0;font:600 1rem var(--txt);color:var(--choco);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .boleto--fuerte .cuerpo{background:var(--choco-3);color:var(--hueso)}
 .boleto--fuerte .otra{color:var(--hueso)}
@@ -213,6 +223,7 @@ footer a{display:inline-block;padding:5px 0}
 <main>
 <section class="muro" id="inicio">
   <div class="marco">
+    <p class="edicion">Primera edición</p>
     <h1 class="titulo">
       <img src="assets/img/festival.svg" alt="Festival" width="902" height="164">
       <img src="assets/img/debarro.svg" alt="DeBarro Pisado" width="902" height="100">
@@ -225,7 +236,7 @@ footer a{display:inline-block;padding:5px 0}
       </div>
       <div class="compra">
         <a class="btn" href="#entradas">Comprar entrada</a>
-        <small>Desde $80.000 los dos días<span id="cuenta"></span></small>
+        <small id="precioPortada"></small>
       </div>
     </div>
   </div>
@@ -276,33 +287,37 @@ footer a{display:inline-block;padding:5px 0}
 <section class="entradas" id="entradas"><div class="marco">
   <header>
     <h2>Elegí tu entrada</h2>
-    <p>Pagás con Mercado Pago o por transferencia. Las tres valen para los dos días completos.</p>
+    <p>Las tres valen para los dos días completos. Pagás con Mercado Pago o por transferencia.</p>
   </header>
+  <p class="oferta" id="oferta" hidden></p>
   <div class="boletos">
     <article class="boleto"><div class="foto" style="--f:url(assets/img/adobe.webp)"></div><div class="cuerpo">
-      <h3>General</h3><div class="precio">$80.000</div>
+      <h3>General</h3><div class="antes" data-antes="general"></div><div class="precio" data-precio="general"></div>
       <p>Todos los talleres, las charlas, la feria, la música y el fogón.</p>
-      <button type="button" class="btn elegir" data-tipo="General ($80.000)">Comprar General</button>
-      <button type="button" class="otra" data-tipo="General ($80.000)">Prefiero transferir</button>
+      <p class="auto">Estacionamiento gratis</p>
+      <button type="button" class="btn elegir" data-tipo="general">Comprar General</button>
+      <button type="button" class="otra" data-tipo="general">Prefiero transferir</button>
     </div></article>
     <article class="boleto boleto--fuerte"><div class="foto" style="--f:url(assets/img/estufa.webp);--p:78% 82%"></div><div class="cuerpo">
-      <h3>Con acampe</h3><div class="precio">$100.000</div>
+      <h3>Con acampe</h3><div class="antes" data-antes="acampe"></div><div class="precio" data-precio="acampe"></div>
       <p>Todo lo de la General y te quedás a dormir en el predio. El fogón, sin mirar la hora.</p>
-      <button type="button" class="btn elegir" data-tipo="Con acampe ($100.000)">Comprar con acampe</button>
-      <button type="button" class="otra" data-tipo="Con acampe ($100.000)">Prefiero transferir</button>
+      <p class="auto">Estacionamiento gratis</p>
+      <button type="button" class="btn elegir" data-tipo="acampe">Comprar con acampe</button>
+      <button type="button" class="otra" data-tipo="acampe">Prefiero transferir</button>
     </div></article>
     <article class="boleto"><div class="foto" style="--f:url(assets/img/pintura.webp)"></div><div class="cuerpo">
-      <h3>Menores de 12</h3><div class="precio">$50.000</div>
+      <h3>Menores de 12</h3><div class="antes" data-antes="menor"></div><div class="precio" data-precio="menor"></div>
       <p>Los dos días y el espacio para infancias, junto a una persona adulta responsable.</p>
-      <button type="button" class="btn elegir" data-tipo="Menor de 12 ($50.000)">Comprar Menores</button>
-      <button type="button" class="otra" data-tipo="Menor de 12 ($50.000)">Prefiero transferir</button>
+      <p class="auto">Estacionamiento gratis</p>
+      <button type="button" class="btn elegir" data-tipo="menor">Comprar Menores</button>
+      <button type="button" class="otra" data-tipo="menor">Prefiero transferir</button>
     </div></article>
   </div>
   <p class="despues">Después de pagar, mandanos el comprobante <a class="waLink" href="#reserva">por WhatsApp</a> con tu nombre. Te confirmamos el lugar en 24 a 48 horas.</p>
 
   <div class="reserva" id="reserva">
     <div>
-      <h3>Reservá por transferencia</h3>
+      <h3>Pagá por transferencia</h3>
       <p>Completá tus datos y seguimos por WhatsApp con el pedido ya armado. Transferís, nos mandás el comprobante y listo.</p>
       <div class="alias">Alias <strong id="aliasPago">Te lo pasamos por WhatsApp</strong><span id="titularPago"></span><br><button type="button" id="copiar" hidden>Copiar alias</button></div>
     </div>
@@ -311,10 +326,10 @@ footer a{display:inline-block;padding:5px 0}
       <label>Apellido<input id="r_apellido" autocomplete="family-name" required></label>
       <label>Email<input id="r_email" type="email" autocomplete="email" required></label>
       <label>WhatsApp<input id="r_telefono" type="tel" autocomplete="tel" required></label>
-      <label>Entrada<select id="r_tipo"><option>General ($80.000)</option><option>Con acampe ($100.000)</option><option>Menor de 12 ($50.000)</option></select></label>
+      <label>Entrada<select id="r_tipo"></select></label>
       <label>Cantidad<input id="r_cantidad" type="number" inputmode="numeric" min="1" value="1" required></label>
-      <div class="ancho total"><span>Total a transferir</span><output id="total">$80.000</output></div>
-      <button class="btn ancho" type="submit">Reservar por WhatsApp</button>
+      <div class="ancho total"><span>Total a transferir</span><output id="total"></output></div>
+      <button class="btn ancho" type="submit">Seguir por WhatsApp</button>
     </form>
   </div>
 </div></section>
@@ -333,6 +348,7 @@ footer a{display:inline-block;padding:5px 0}
   <div>
     <details open><summary>¿Hace falta tener experiencia?</summary><p>No. Está pensado para todos los niveles, de quien nunca tocó el barro a quien ya construye.</p></details>
     <details><summary>¿Cómo pago y cuándo se confirma mi lugar?</summary><p>Con Mercado Pago o por transferencia bancaria. No se acepta tarjeta de crédito ni efectivo. Revisamos el comprobante a mano y te confirmamos por WhatsApp en 24 a 48 horas.</p></details>
+    <details><summary>¿Hay estacionamiento?</summary><p>Sí, y es gratis. Está incluido en todas las entradas.</p></details>
     <details><summary>¿Se puede acampar?</summary><p>Sí, con la entrada Con acampe. Antes del evento publicamos qué conviene llevar.</p></details>
     <details><summary>¿Puedo ir con chicos?</summary><p>Sí. Hay un espacio pensado para infancias durante todo el fin de semana y una entrada para menores de 12.</p></details>
     <details><summary>¿La entrada incluye comida?</summary><p>No, la comida se compra aparte en los puestos de la feria. Antes del evento confirmamos si hay opciones vegetarianas, veganas o sin TACC.</p></details>
@@ -358,14 +374,29 @@ footer a{display:inline-block;padding:5px 0}
   <p><a href="#entradas">Comprar entrada</a><br><a class="waLink" href="#reserva">Escribinos por WhatsApp</a></p>
 </div></footer>
 
-<div class="fija" id="fija"><span><strong>Desde $80.000</strong><br>6 y 7 de marzo</span><a class="btn" href="#entradas">Comprar</a></div>
+<div class="fija" id="fija"><span><strong id="precioFija"></strong><br><span id="plazoFija"></span></span><a class="btn" href="#entradas">Comprar</a></div>
 
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var CONFIG = { whatsapp: '', alias: '', titular: '', mp: {} };
-  var PRECIOS = { 'General ($80.000)': 80000, 'Con acampe ($100.000)': 100000, 'Menor de 12 ($50.000)': 50000 };
-  var CLAVES_MP = { LinkMP_General: 'General ($80.000)', LinkMP_ConAcampe: 'Con acampe ($100.000)', LinkMP_Menor: 'Menor de 12 ($50.000)' };
+  // Cada etapa vale hasta el instante "hasta" (hora de Argentina). Los links de Mercado Pago tienen
+  // monto fijo: cada etapa usa los suyos, y si falta uno se ofrece la transferencia al precio vigente.
+  // Los links sin sufijo cobran los precios de febrero (80.000, 100.000 y 50.000).
+  var ETAPAS = [
+    { sufijo: '_Enero', hasta: '2027-02-01T00:00:00-03:00', limite: '31 de enero', titulo: 'El precio más bajo, hasta el 31 de enero', despues: 'El 1 de febrero sube, y en marzo vuelve a subir.', sube: 'El 1 de febrero sube a ', precios: { general: 70000, acampe: 90000, menor: 45000 } },
+    { sufijo: '', hasta: '2027-03-01T00:00:00-03:00', limite: '28 de febrero', titulo: 'Compra anticipada hasta el 28 de febrero', despues: 'El 1 de marzo pasa a precio completo.', sube: 'El 1 de marzo sube a ', precios: { general: 80000, acampe: 100000, menor: 50000 } },
+    { sufijo: '_Marzo', hasta: null, precios: { general: 90000, acampe: 110000, menor: 55000 } }
+  ];
+  var FINAL = ETAPAS[ETAPAS.length - 1].precios;
+  var NOMBRES = { general: 'General', acampe: 'Con acampe', menor: 'Menor de 12' };
+  var CLAVES_MP = { general: 'LinkMP_General', acampe: 'LinkMP_ConAcampe', menor: 'LinkMP_Menor' };
+  function indiceEtapa() {
+    for (var i = 0; i < ETAPAS.length; i++) if (!ETAPAS[i].hasta || Date.now() < new Date(ETAPAS[i].hasta)) return i;
+  }
+  function precio(tipo) { return ETAPAS[indiceEtapa()].precios[tipo]; }
+  function pesos(n) { return '$' + n.toLocaleString('es-AR'); }
+  function etiqueta(tipo) { return NOMBRES[tipo] + ' (' + pesos(precio(tipo)) + ')'; }
   // Registra cada reserva en la pestaña "Reservas" (ver apps-script/Reservas.gs).
   var RESERVAS_URL = 'https://script.google.com/macros/s/AKfycbzK59viz-8po2BdIEqoUOC_6cEWTOa1HBiHovw2YncS4NT8P5iPwF-cR2MuAEhA8ujp4w/exec';
   var PARAMS_URL = 'https://docs.google.com/spreadsheets/d/1WPB7344tRYLT2XZ4VZ1Ow08n4ZtVfBrC3Sshfu9pNYU/gviz/tq?tqx=out:json&sheet=Sheet1&headers=1';
@@ -385,7 +416,7 @@ footer a{display:inline-block;padding:5px 0}
       if (clave === 'Alias') CONFIG.alias = valor;
       if (clave === 'Titular') CONFIG.titular = valor;
       if (clave === 'WhatsApp') CONFIG.whatsapp = valor.replace(/\D/g, '');
-      if (CLAVES_MP[clave] && /^https:\/\//.test(valor)) CONFIG.mp[CLAVES_MP[clave]] = valor;
+      if (/^LinkMP_/.test(clave) && /^https:\/\//.test(valor)) CONFIG.mp[clave] = valor;
     });
     if (CONFIG.alias) { $('aliasPago').textContent = CONFIG.alias; $('copiar').hidden = false; }
     if (CONFIG.titular) $('titularPago').textContent = 'A nombre de ' + CONFIG.titular;
@@ -398,15 +429,31 @@ footer a{display:inline-block;padding:5px 0}
     navigator.clipboard.writeText(CONFIG.alias).then(function () { $('copiar').textContent = 'Alias copiado'; });
   });
 
-  var dias = Math.ceil((new Date('2027-03-06T00:00:00-03:00') - Date.now()) / 864e5);
-  if (dias > 1) $('cuenta').textContent = '. Faltan ' + dias + ' días.';
+  var etapaPintada = -1;
+  function pintarPrecios() {
+    var actual = indiceEtapa(), e = ETAPAS[actual], prox = ETAPAS[actual + 1];
+    if (actual === etapaPintada) return;
+    etapaPintada = actual;
+    $('oferta').hidden = !prox;
+    $('oferta').innerHTML = prox ? '<strong>' + e.titulo + '</strong> <span>' + e.despues + '</span>' : '';
+    document.querySelectorAll('[data-precio]').forEach(function (n) { n.textContent = pesos(precio(n.dataset.precio)); });
+    document.querySelectorAll('[data-antes]').forEach(function (n) { var k = n.dataset.antes; n.hidden = !prox; n.innerHTML = '<s>' + pesos(FINAL[k]) + '</s> Ahorrás ' + pesos(FINAL[k] - e.precios[k]); });
+    var elegido = $('r_tipo').value || 'general';
+    $('r_tipo').innerHTML = Object.keys(NOMBRES).map(function (k) { return '<option value="' + k + '">' + etiqueta(k) + '</option>'; }).join('');
+    $('r_tipo').value = elegido;
+    $('precioPortada').innerHTML = pesos(precio('general')) + ' los dos días, con estacionamiento\u00a0gratis.' + (prox ? '<br>' + e.sube + pesos(prox.precios.general) + '.' : '');
+    $('precioFija').textContent = pesos(precio('general'));
+    $('plazoFija').textContent = prox ? 'Hasta el ' + e.limite : '6 y 7 de marzo';
+    calcularTotal();
+  }
 
   function calcularTotal() {
-    var t = PRECIOS[$('r_tipo').value] * Math.max(1, Number($('r_cantidad').value) || 1);
-    var texto = '$' + t.toLocaleString('es-AR');
+    var texto = pesos(precio($('r_tipo').value) * Math.max(1, Number($('r_cantidad').value) || 1));
     $('total').textContent = texto;
     return texto;
   }
+  pintarPrecios();
+  setInterval(pintarPrecios, 30000);
   $('r_tipo').addEventListener('change', calcularTotal);
   $('r_cantidad').addEventListener('input', calcularTotal);
 
@@ -417,7 +464,8 @@ footer a{display:inline-block;padding:5px 0}
   }
   document.querySelectorAll('.elegir').forEach(function (b) {
     b.addEventListener('click', function () {
-      var link = CONFIG.mp[b.dataset.tipo];
+      pintarPrecios();
+      var link = CONFIG.mp[CLAVES_MP[b.dataset.tipo] + ETAPAS[indiceEtapa()].sufijo];
       if (link) window.open(link, '_blank', 'noopener'); else irAlFormulario(b.dataset.tipo);
     });
   });
@@ -425,17 +473,19 @@ footer a{display:inline-block;padding:5px 0}
 
   $('formReserva').addEventListener('submit', function (e) {
     e.preventDefault();
+    pintarPrecios();
     var d = {}; ['nombre', 'apellido', 'email', 'telefono', 'tipo', 'cantidad'].forEach(function (k) { d[k] = $('r_' + k).value.trim(); });
+    d.tipo = etiqueta(d.tipo);
     // text/plain evita el preflight CORS que Apps Script no responde.
     fetch(RESERVAS_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) })
       .catch(function (err) { console.warn('No se pudo registrar la reserva.', err); });
-    var msj = 'Hola! Quiero reservar entrada al Festival DeBarro Pisado.\nNombre: ' + d.nombre + ' ' + d.apellido + '\nEmail: ' + d.email + '\nTeléfono: ' + d.telefono +
+    var msj = 'Hola! Quiero comprar entrada para el Festival DeBarro Pisado.\nNombre: ' + d.nombre + ' ' + d.apellido + '\nEmail: ' + d.email + '\nTeléfono: ' + d.telefono +
       '\nTipo de entrada: ' + d.tipo + '\nCantidad: ' + d.cantidad + '\nMonto a transferir: ' + calcularTotal();
     if (CONFIG.whatsapp) window.open('https://wa.me/' + CONFIG.whatsapp + '?text=' + encodeURIComponent(msj), '_blank');
     else alert('No pudimos abrir WhatsApp. Escribinos por Instagram a @debarropisado para terminar la reserva.');
   });
 
-  $('compartirWA').href = 'https://wa.me/?text=' + encodeURIComponent('Mirá esto: Festival DeBarro Pisado, 6 y 7 de marzo en Canning. Dos días de talleres para aprender a construir con tierra, con feria, música y fogón. ¿Vamos? https://hayminga.org/debarropisado/');
+  $('compartirWA').href = 'https://wa.me/?text=' + encodeURIComponent('Mirá esto: Festival DeBarro Pisado, 6 y 7 de marzo en Canning. Dos días de talleres para aprender a construir con tierra, con feria, música, fogón y estacionamiento gratis. ¿Vamos? https://hayminga.org/debarropisado/');
 
   var vePortada = true, veEntradas = false;
   function barras() { $('barra').classList.toggle('ver', !vePortada); $('fija').classList.toggle('ver', !vePortada && !veEntradas); }
