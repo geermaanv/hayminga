@@ -220,16 +220,8 @@
         <div class="w-px h-10 bg-white/30"></div>
         <p class="font-semibold">para vivir el festival</p>
       </div>
-      <div class="bg-crema text-tierra rounded-2xl p-7 shadow-2xl">
-        <p class="font-display text-lg font-semibold mb-4">Lo esencial</p>
-        <ul class="space-y-3 text-base">
-          <li class="flex gap-2"><span class="text-terracota">●</span> 6 y 7 de marzo de 2027</li>
-          <li class="flex gap-2"><span class="text-terracota">●</span> Las Tierras de Avalon, Canning, Buenos Aires</li>
-          <li class="flex gap-2"><span class="text-terracota">●</span> Talleres, charlas, feria, gastronomía y música</li>
-          <li class="flex gap-2"><span class="text-terracota">●</span> Entradas adultos desde $80.000 (menores $50.000), con opción de acampe</li>
-          <li class="flex gap-2"><span class="text-terracota">●</span> Estacionamiento gratuito incluido</li>
-          <li class="flex gap-2"><span class="text-terracota">●</span> Pagás por Mercado Pago o transferencia</li>
-        </ul>
+      <div class="rotate-2 shadow-2xl rounded-2xl overflow-hidden border-4 border-crema/90">
+        <img src="assets/flyer.jpg" alt="Flyer oficial del Festival DeBarro Pisado, 6 y 7 de marzo en Las Tierras de Avalon" class="w-full h-auto block">
       </div>
     </div>
   </div>
@@ -496,6 +488,15 @@
   </div>
 </section>
 
+<!-- ======================= AYUDANOS A DIFUNDIR ======================= -->
+<section class="bg-tierra text-crema">
+  <div class="max-w-3xl mx-auto px-5 py-16 text-center">
+    <h2 class="font-display font-semibold text-2xl md:text-3xl mb-3">¿Conocés a alguien a quien le encantaría venir?</h2>
+    <p class="text-crema/80 mb-7">Contale a un amigo — nos ayuda un montón a llegar a más gente de la comunidad de bioconstrucción.</p>
+    <a id="compartirWA" href="#" target="_blank" rel="noopener" class="inline-block bg-terracota hover:bg-terracota-oscuro text-white font-bold px-7 py-3.5 rounded-full transition shadow-lg shadow-terracota/30">Compartir por WhatsApp</a>
+  </div>
+</section>
+
 <!-- ======================= FOOTER ======================= -->
 <footer class="bg-tierra-oscuro text-crema/70">
   <div class="max-w-6xl mx-auto px-5 py-10 flex flex-col md:flex-row justify-between gap-6 text-sm">
@@ -576,6 +577,12 @@
 
   aplicarConfigAlDom();
   cargarParametros();
+
+  // Compartir por WhatsApp: mensaje prearmado invitando a conocidos
+  (function armarCompartir() {
+    var mensaje = 'Che, te quiero compartir el Festival DeBarro Pisado 🧱 — 6 y 7 de marzo en Las Tierras de Avalon, Canning. Talleres de bioconstrucción, feria, música y espacio para infancias. Toda la info acá: https://hayminga.org/debarropisado/';
+    document.getElementById('compartirWA').href = 'https://wa.me/?text=' + encodeURIComponent(mensaje);
+  })();
 
   // ============ Panel de revisión: paleta, contenido, tamaño de texto, tipografía ============
   var ESCALAS = { chico: '93%', normal: '100%', grande: '112%' };
