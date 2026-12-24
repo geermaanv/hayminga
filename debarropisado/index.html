@@ -7,16 +7,14 @@
 <meta name="description" content="1ra Edición del Festival DeBarro Pisado: un fin de semana para encontrarnos con la tierra. Talleres de bioconstrucción, charlas, feria, gastronomía y música. 6 y 7 de marzo de 2027, Las Tierras de Avalon, Canning.">
 
 <!--
-  ESTADO: BORRADOR DE TRABAJO — no difundir el link todavía (ver panel de
-  revisión al tope de la página: datos de pago siguen siendo de prueba).
-  Estética tomada del prototipo de Gemini (todavía no hay logo/paleta propios
-  del festival) y ahora con 3 paletas/estilos intercambiables en vivo para
-  que Maxi pruebe sin pedir un cambio de código por cada opción.
-  Contenido corregido contra el Doc real de Maximiliano: fecha 2027 (no 2026
-  como decía el prototipo), cronograma sin horarios inventados, galería sin
-  fotos de stock. Pagos: transferencia bancaria + (opcional) Mercado Pago,
-  sin tarjeta de crédito ni efectivo. Sin backend: la reserva se confirma a
-  mano (comprobante por WhatsApp), control diario en Excel/panel propio.
+  ESTADO: ajustado con el feedback real de Maxi (WhatsApp, alias de
+  transferencia y 3 links de pago de Mercado Pago ya cargados en la hoja de
+  Parámetros). Título/jerarquía del hero siguiendo el flyer real del
+  festival; paleta "Bosque" y tipografía "Moderna" elegidas por Maxi como
+  punto de partida (panel de revisión sigue disponible para retocar).
+  Sin backend: Mercado Pago cobra en su propia página; quien paga por
+  transferencia manda el comprobante por WhatsApp. Confirmación y control
+  siguen siendo manuales (Excel/panel propio).
 -->
 
 <script src="https://cdn.tailwindcss.com"></script>
@@ -109,7 +107,7 @@
   .cta-pulse { animation: pulseCTA 2.2s infinite; }
 </style>
 </head>
-<body class="antialiased pb-16 md:pb-0" data-paleta="1" data-contenido="completo">
+<body class="antialiased pb-16 md:pb-0" data-paleta="2" data-contenido="completo" data-fuente="2">
 
 <!-- ======================= PANEL DE REVISIÓN (solo para esta etapa, flotante para no tapar el diseño) ======================= -->
 <button id="toggleRevision" class="fixed bottom-24 md:bottom-5 left-4 z-50 bg-tierra-oscuro text-crema rounded-full w-12 h-12 flex items-center justify-center shadow-xl text-xl" aria-label="Mostrar opciones de estilo" title="Opciones de estilo (paleta, tipografía, tamaño)">🎨</button>
@@ -121,8 +119,8 @@
   <div>
     <p class="opacity-70 mb-1">Paleta</p>
     <div class="flex flex-wrap gap-1.5">
-      <button class="btnOpcion btnPaleta border border-crema/40 rounded-full px-3 py-1" data-paleta="1" aria-pressed="true">1 · Tierra</button>
-      <button class="btnOpcion btnPaleta border border-crema/40 rounded-full px-3 py-1" data-paleta="2" aria-pressed="false">2 · Bosque</button>
+      <button class="btnOpcion btnPaleta border border-crema/40 rounded-full px-3 py-1" data-paleta="1" aria-pressed="false">1 · Tierra</button>
+      <button class="btnOpcion btnPaleta border border-crema/40 rounded-full px-3 py-1" data-paleta="2" aria-pressed="true">2 · Bosque</button>
       <button class="btnOpcion btnPaleta border border-crema/40 rounded-full px-3 py-1" data-paleta="3" aria-pressed="false">3 · Fiesta</button>
     </div>
   </div>
@@ -144,8 +142,8 @@
   <div>
     <p class="opacity-70 mb-1">Tipografía</p>
     <div class="flex flex-wrap gap-1.5">
-      <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="1" aria-pressed="true">Editorial</button>
-      <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="2" aria-pressed="false">Moderna</button>
+      <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="1" aria-pressed="false">Editorial</button>
+      <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="2" aria-pressed="true">Moderna</button>
       <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="3" aria-pressed="false">Cálida</button>
     </div>
   </div>
@@ -160,10 +158,7 @@
 <!-- ======================= HEADER ======================= -->
 <header class="sticky top-0 z-40 bg-crema/95 backdrop-blur border-b border-tierra/10">
   <div class="max-w-6xl mx-auto px-5 flex items-center justify-between h-16">
-    <a href="#" class="flex items-center gap-2">
-      <img src="https://debarropisado.com/wp-content/uploads/2025/10/logo-transparente-de-barro-pisado.png" alt="De Barro Pisado" class="h-9 w-auto" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline'">
-      <span style="display:none" class="font-display font-semibold text-xl text-tierra">Festival <em class="text-terracota not-italic">DeBarro Pisado</em></span>
-    </a>
+    <a href="#" class="font-display font-semibold text-xl text-tierra">Festival <em class="text-terracota not-italic">Debarro Pisado</em></a>
     <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-tierra/80">
       <a href="#festival" class="hover:text-terracota">Sobre el festival</a>
       <a href="#talleres" class="hover:text-terracota">Talleres</a>
@@ -194,11 +189,11 @@
   <div class="blob w-80 h-80 bg-bosque bottom-0 -left-20"></div>
   <div class="max-w-6xl mx-auto px-5 pt-16 pb-24 md:pt-24 md:pb-32 grid md:grid-cols-5 gap-10 items-center relative">
     <div class="md:col-span-3">
-      <span class="inline-block bg-ocre/20 border border-ocre/40 text-ocre text-xs font-semibold tracking-wide uppercase px-3 py-1 rounded-full mb-5">6 y 7 de marzo de 2027 · Las Tierras de Avalon, Canning</span>
-      <h1 class="font-display font-semibold text-5xl md:text-7xl lg:text-8xl leading-[1.02] mb-5">1ra Edición del<br><em class="text-ocre not-italic">Festival DeBarro Pisado</em></h1>
-      <p class="font-display italic text-xl md:text-2xl text-crema/90 mb-4">Un fin de semana para encontrarnos con la tierra.</p>
-      <p class="text-crema/80 mb-3 max-w-xl">Un evento para seguir compartiendo, aprendiendo y difundiendo la construcción natural.</p>
-      <p class="extra text-crema/80 mb-6 max-w-xl">El barro como punto de encuentro, para seguir construyendo una red: dos días de talleres participativos, charlas, feria agroecológica, gastronomía, música y fogón comunitario, en un predio pensado también para que las infancias tengan su propio espacio.</p>
+      <span class="inline-block bg-ocre/20 border border-ocre/40 text-ocre text-xs font-semibold tracking-wide uppercase px-3 py-1 rounded-full mb-5">Primera edición</span>
+      <h1 class="font-display font-semibold text-5xl md:text-7xl lg:text-8xl leading-[1.02] mb-3">Festival<br><em class="text-ocre not-italic">Debarro Pisado</em></h1>
+      <p class="font-display italic text-xl md:text-2xl text-crema/90 mb-5">En Las Tierras de Avalon</p>
+      <span class="inline-block bg-crema text-tierra font-semibold px-5 py-2 rounded-full mb-6">6 y 7 de Marzo · Las Tierras de Avalon, Canning, Bs. As.</span>
+      <p class="text-crema/80 mb-6 max-w-xl">Un evento para seguir compartiendo, aprendiendo y difundiendo la construcción natural.</p>
 
       <div id="countdown" class="inline-flex items-center gap-4 bg-crema/10 border border-crema/20 rounded-2xl px-5 py-3 mb-6 backdrop-blur">
         <div class="text-center"><p class="font-display text-2xl md:text-3xl font-semibold leading-none" id="cdDias">—</p><p class="text-[11px] uppercase tracking-wide text-crema/70">días</p></div>
@@ -210,12 +205,10 @@
         <a href="#entradas" class="cta-pulse bg-terracota hover:bg-terracota-oscuro text-white font-bold text-lg px-8 py-4 rounded-full transition shadow-lg shadow-terracota/40">Quiero mi entrada →</a>
         <a href="#talleres" class="border border-crema/40 hover:bg-crema/10 font-semibold px-7 py-3.5 rounded-full transition">Ver talleres</a>
       </div>
-      <p class="text-sm text-crema/70 mb-2">📸 Con el respaldo de la comunidad de <strong>+300.000 seguidores</strong> en Instagram <a href="https://www.instagram.com/debarropisado/" target="_blank" rel="noopener" class="underline">@debarropisado</a></p>
-      <div class="extra flex flex-wrap gap-x-6 gap-y-2 text-sm text-crema/70">
+      <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-crema/70">
         <span>🗓️ 2 días completos</span>
         <span>📍 Las Tierras de Avalon, Canning</span>
         <span>🎟️ Entrada desde $50.000</span>
-        <span>⚠️ Cupos limitados a 400 personas</span>
       </div>
     </div>
     <div class="md:col-span-2 bg-crema text-tierra rounded-2xl p-7 shadow-2xl">
@@ -225,7 +218,8 @@
         <li class="flex gap-2"><span class="text-terracota">●</span> Las Tierras de Avalon, Canning, Buenos Aires</li>
         <li class="flex gap-2"><span class="text-terracota">●</span> Talleres, charlas, feria, gastronomía y música</li>
         <li class="flex gap-2"><span class="text-terracota">●</span> Entrada desde $50.000, con opción de acampe</li>
-        <li class="flex gap-2"><span class="text-terracota">●</span> Reserva por transferencia, cupos limitados</li>
+        <li class="flex gap-2"><span class="text-terracota">●</span> Estacionamiento gratuito incluido</li>
+        <li class="flex gap-2"><span class="text-terracota">●</span> Pagás por Mercado Pago o transferencia</li>
       </ul>
       <a href="#entradas" class="mt-5 block text-center bg-terracota hover:bg-terracota-oscuro text-white font-bold py-3 rounded-full transition">Reservar ahora</a>
     </div>
@@ -234,16 +228,6 @@
     <svg viewBox="0 0 1440 80" class="w-full h-12 md:h-16" preserveAspectRatio="none"><path d="M0,40 C240,80 480,0 720,20 C960,40 1200,90 1440,40 L1440,80 L0,80 Z" fill="rgb(var(--c-crema))"></path></svg>
   </div>
 </section>
-
-<!-- ======================= TIRA DE DATOS REALES ======================= -->
-<div class="bg-white border-b border-tierra/10">
-  <div class="max-w-5xl mx-auto px-5 py-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-    <div><p class="font-display text-2xl md:text-3xl font-semibold text-terracota">1ra</p><p class="text-xs md:text-sm text-tierra/60 uppercase tracking-wide">Edición</p></div>
-    <div><p class="font-display text-2xl md:text-3xl font-semibold text-terracota">2</p><p class="text-xs md:text-sm text-tierra/60 uppercase tracking-wide">Días completos</p></div>
-    <div><p class="font-display text-2xl md:text-3xl font-semibold text-terracota">400</p><p class="text-xs md:text-sm text-tierra/60 uppercase tracking-wide">Cupos totales</p></div>
-    <div><p class="font-display text-2xl md:text-3xl font-semibold text-terracota">300K+</p><p class="text-xs md:text-sm text-tierra/60 uppercase tracking-wide">Comunidad IG</p></div>
-  </div>
-</div>
 
 <!-- ======================= SOBRE EL FESTIVAL ======================= -->
 <section id="festival" class="max-w-6xl mx-auto px-5 py-20">
@@ -356,6 +340,7 @@
       <p class="text-ocre font-semibold text-sm uppercase tracking-wide mb-2">Entradas</p>
       <h2 class="font-display font-semibold text-3xl md:text-4xl">Reservá tu lugar</h2>
       <p class="text-crema/70 mt-3 text-sm">Pago por transferencia bancaria o Mercado Pago. No manejamos tarjeta de crédito ni efectivo. Tu lugar se confirma al recibir el comprobante.</p>
+      <p class="text-ocre font-semibold mt-2 text-sm">Todas las entradas incluyen estacionamiento gratuito.</p>
     </div>
 
     <div class="grid md:grid-cols-3 gap-6 mb-14">
@@ -400,9 +385,19 @@
     <div class="bg-crema text-tierra rounded-2xl p-8 max-w-2xl mx-auto" id="reservaBox">
       <h3 class="font-display font-semibold text-xl mb-5">Datos para tu reserva</h3>
       <form id="formReserva" class="space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">Nombre</label>
+            <input type="text" id="r_nombre" required class="w-full border border-tierra/20 rounded-lg px-4 py-2.5 bg-white">
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Apellido</label>
+            <input type="text" id="r_apellido" required class="w-full border border-tierra/20 rounded-lg px-4 py-2.5 bg-white">
+          </div>
+        </div>
         <div>
-          <label class="block text-sm font-medium mb-1">Nombre y apellido</label>
-          <input type="text" id="r_nombre" required class="w-full border border-tierra/20 rounded-lg px-4 py-2.5 bg-white">
+          <label class="block text-sm font-medium mb-1">Email</label>
+          <input type="email" id="r_email" required class="w-full border border-tierra/20 rounded-lg px-4 py-2.5 bg-white">
         </div>
         <div>
           <label class="block text-sm font-medium mb-1">Teléfono (WhatsApp)</label>
@@ -427,8 +422,7 @@
 
       <div id="datosPago" class="mt-6 pt-6 border-t border-tierra/10 text-sm">
         <p class="font-semibold mb-2">Datos para transferencia</p>
-        <p>Alias: <strong id="aliasPago">PENDIENTE</strong></p>
-        <p>CBU: <strong id="cbuPago">PENDIENTE</strong></p>
+        <p>Alias: <strong id="aliasPago">PENDIENTE</strong> <span id="titularPago"></span></p>
         <p class="mt-3 text-tierra/60">Una vez transferido, mandanos el comprobante por WhatsApp junto con tu nombre. Confirmamos tu lugar en 24-48hs.</p>
       </div>
     </div>
@@ -488,7 +482,6 @@
       <p class="font-display text-crema text-lg mb-1">Festival <em class="text-ocre not-italic">DeBarro Pisado</em></p>
       <p>1ra edición — 6 y 7 de marzo de 2027</p>
       <p class="extra mt-1 text-crema/50">Las Tierras de Avalon, Canning, Buenos Aires.</p>
-      <p class="extra mt-1 text-crema/50">Un festival de <a href="https://debarropisado.com/" target="_blank" rel="noopener" class="underline hover:text-crema">De Barro Pisado</a>.</p>
     </div>
     <div class="flex flex-col gap-1">
       <a href="#entradas" class="hover:text-crema">Reservar entrada</a>
@@ -498,6 +491,9 @@
       <a href="https://www.instagram.com/debarropisado/" target="_blank" rel="noopener" class="hover:text-crema">Instagram @debarropisado</a>
     </div>
   </div>
+  <div class="max-w-6xl mx-auto px-5 pb-8 text-xs text-crema/40">
+    <p>Organizan: <a href="https://www.instagram.com/debarropisado/" target="_blank" rel="noopener" class="underline hover:text-crema/70">@debarropisado</a> @lastierrasdeavalon @maximilianomasciotra</p>
+  </div>
 </footer>
 
 <script>
@@ -505,8 +501,10 @@
   const CONFIG = {
     whatsappNumero: 'PENDIENTE',
     alias: 'PENDIENTE',
-    cbu: 'PENDIENTE',
-    linkMercadoPago: null,
+    titular: '',
+    linkMpGeneral: null,
+    linkMpConAcampe: null,
+    linkMpMenor: null,
     topePorCuentaARS: 2000000,
   };
 
@@ -515,7 +513,7 @@
 
   function aplicarConfigAlDom() {
     document.getElementById('aliasPago').textContent = CONFIG.alias;
-    document.getElementById('cbuPago').textContent = CONFIG.cbu;
+    document.getElementById('titularPago').textContent = CONFIG.titular ? '(a nombre de ' + CONFIG.titular + ')' : '';
     if (CONFIG.whatsappNumero && CONFIG.whatsappNumero !== 'PENDIENTE') {
       document.getElementById('waFooter').href = 'https://wa.me/' + CONFIG.whatsappNumero;
       document.getElementById('waFooter').textContent = 'WhatsApp';
@@ -538,9 +536,11 @@
           valor = String(valor).trim();
           if (!clave || !valor) return;
           if (clave === 'Alias') CONFIG.alias = valor;
-          if (clave === 'CBU') CONFIG.cbu = valor;
+          if (clave === 'Titular') CONFIG.titular = valor;
           if (clave === 'WhatsApp') CONFIG.whatsappNumero = valor;
-          if (clave === 'LinkMercadoPago') CONFIG.linkMercadoPago = valor;
+          if (clave === 'LinkMP_General') CONFIG.linkMpGeneral = valor;
+          if (clave === 'LinkMP_ConAcampe') CONFIG.linkMpConAcampe = valor;
+          if (clave === 'LinkMP_Menor') CONFIG.linkMpMenor = valor;
           if (clave === 'TopePorCuentaARS') CONFIG.topePorCuentaARS = Number(valor) || CONFIG.topePorCuentaARS;
         });
       })
@@ -597,9 +597,21 @@
     setInterval(actualizar, 60 * 60 * 1000);
   })();
 
-  // Botones "Elegir esta entrada" -> preseleccionan el tipo y van al formulario
+  // Botones "Elegir esta entrada": si ya hay link de Mercado Pago para ese tipo, paga directo ahí;
+  // si no, preseleccionan el tipo y van al formulario (transferencia).
+  var LINKS_MP_POR_TIPO = {
+    'General ($80.000)': function() { return CONFIG.linkMpGeneral; },
+    'Con acampe ($100.000)': function() { return CONFIG.linkMpConAcampe; },
+    'Menor de 12 ($50.000)': function() { return CONFIG.linkMpMenor; },
+  };
   document.querySelectorAll('.eligeEntrada').forEach(function(btn) {
     btn.addEventListener('click', function() {
+      var getLink = LINKS_MP_POR_TIPO[btn.dataset.tipo];
+      var link = getLink ? getLink() : null;
+      if (link) {
+        window.open(link, '_blank');
+        return;
+      }
       document.getElementById('r_tipo').value = btn.dataset.tipo;
       document.getElementById('reservaBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
       document.getElementById('r_nombre').focus({ preventScroll: true });
@@ -639,11 +651,13 @@
   document.getElementById('formReserva').addEventListener('submit', (e) => {
     e.preventDefault();
     const nombre = document.getElementById('r_nombre').value.trim();
+    const apellido = document.getElementById('r_apellido').value.trim();
+    const email = document.getElementById('r_email').value.trim();
     const telefono = document.getElementById('r_telefono').value.trim();
     const tipo = document.getElementById('r_tipo').value;
     const cantidad = document.getElementById('r_cantidad').value;
 
-    const mensaje = `Hola! Quiero reservar entrada al Festival DeBarro Pisado.\nNombre: ${nombre}\nTeléfono: ${telefono}\nTipo de entrada: ${tipo}\nCantidad: ${cantidad}`;
+    const mensaje = `Hola! Quiero reservar entrada al Festival DeBarro Pisado.\nNombre: ${nombre} ${apellido}\nEmail: ${email}\nTeléfono: ${telefono}\nTipo de entrada: ${tipo}\nCantidad: ${cantidad}`;
 
     if (CONFIG.whatsappNumero !== 'PENDIENTE') {
       window.open('https://wa.me/' + CONFIG.whatsappNumero + '?text=' + encodeURIComponent(mensaje), '_blank');
