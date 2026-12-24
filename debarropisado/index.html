@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Festival DeBarro Pisado | 6 y 7 de marzo de 2027, Canning</title>
-<meta name="description" content="Dos días para aprender a construir con tierra. Talleres de quincha, adobe, revoques, estufas y techos vivos, con charlas, feria, música y fogón.">
+<meta name="description" content="Un fin de semana para encontrarnos con la tierra: música en vivo, fogón, feria, gastronomía, talleres y charlas. 6 y 7 de marzo en Canning.">
 <meta property="og:title" content="Festival DeBarro Pisado, 6 y 7 de marzo">
-<meta property="og:description" content="Dos días para aprender a construir con tierra. Las Tierras de Avalon, Canning.">
+<meta property="og:description" content="Un fin de semana para encontrarnos con la tierra. Música en vivo, fogón, feria y las manos en el barro. Las Tierras de Avalon, Canning.">
 <meta property="og:image" content="https://hayminga.org/debarropisado/assets/flyer.jpg">
 <meta property="og:url" content="https://hayminga.org/debarropisado/">
 <meta property="og:type" content="website">
@@ -70,27 +70,22 @@ a{color:inherit}
   @keyframes caer{0%{transform:translateY(-75vh) scaleY(1.7);opacity:0}25%{opacity:1}78%{transform:none}88%{transform:translateY(5px) scaleY(.82)}100%{transform:none}}
 }
 
-/* Manifiesto */
-.idea{background:var(--papel);color:var(--choco);padding-block:clamp(64px,10vw,140px)}
-.idea .marco{display:grid;grid-template-columns:1.35fr 1fr;gap:32px 72px;align-items:end}
-.idea p{font-size:clamp(1.125rem,1.5vw,1.3rem);max-width:34em}
 
-/* Talleres: cada técnica es una capa */
-.talleres{background:var(--choco-3);padding-bottom:clamp(40px,6vw,72px)}
-.talleres header{padding-block:clamp(56px,8vw,104px) clamp(40px,5vw,64px)}
-.talleres header p{margin-top:18px;max-width:36em;font-size:1.2rem;color:var(--papel)}
-.capa{position:relative;margin-top:-16px;min-height:clamp(270px,40vh,420px);display:flex;align-items:flex-end;background:var(--choco) var(--f) center/cover;color:var(--hueso);
-  clip-path:polygon(0 12px,9% 5px,21% 14px,34% 4px,47% 11px,61% 3px,73% 13px,86% 6px,100% 12px,100% calc(100% - 4px),88% 100%,74% calc(100% - 9px),60% calc(100% - 1px),45% calc(100% - 10px),30% calc(100% - 2px),16% calc(100% - 10px),0 calc(100% - 3px))}
-.capa::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgb(42 22 16/.86),rgb(42 22 16/.62) 38%,transparent 72%)}
-.capa .marco{position:relative;padding-block:44px 40px}
-.capa h3{font-size:clamp(2.1rem,7vw,5.75rem)}
-.capa p{margin-top:12px;font-size:clamp(1.125rem,1.5vw,1.3rem);max-width:27em}
-.capa--clara{color:var(--choco-3)}
-.capa--clara::before{background:linear-gradient(90deg,rgb(246 226 190/.8),rgb(246 226 190/.45) 45%,transparent 75%)}
-.capa--cielo{align-items:flex-start;min-height:clamp(380px,60vh,560px);background:#f4c98a var(--f) 70% 84px/max(100%,1300px) auto no-repeat}
-.capa--cielo::before{display:none}
-.capa--fuego{background-position:center 88%}
-.talleres .sigue{margin-top:36px;display:flex;flex-wrap:wrap;gap:20px 36px;align-items:center;justify-content:space-between}
+/* La noche */
+.velada{position:relative;min-height:min(92vh,860px);display:flex;align-items:center;background:#2c1638 url(assets/img/noche.webp) 78% 100%/cover;overflow:hidden}
+.velada::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgb(24 12 34/.92),rgb(24 12 34/.8) 40%,transparent 62%)}
+.velada .marco{position:relative;padding-block:72px}
+.velada h2{max-width:9em;font-size:clamp(2.1rem,5vw,4.2rem)}
+.velada p{margin:20px 0 28px;max-width:25em;font-size:clamp(1.125rem,1.6vw,1.35rem)}
+
+/* Talleres */
+.talleres{background:var(--choco-3);padding-block:clamp(56px,8vw,112px)}
+.talleres header p{margin-top:18px;max-width:34em;font-size:1.2rem;color:var(--papel)}
+.tecnicas{list-style:none;padding:0;margin-top:clamp(32px,4vw,56px);display:grid;grid-template-columns:repeat(3,1fr);gap:36px 24px}
+.tecnicas li::before{content:"";display:block;height:clamp(110px,15vw,200px);border-radius:12px;background:var(--choco) var(--f) var(--p,center)/cover;margin-bottom:16px}
+.tecnicas h3{font-size:clamp(1.05rem,2vw,1.6rem)}
+.tecnicas p{margin-top:6px;line-height:1.4;color:var(--papel)}
+.talleres .mas{margin-top:32px;font-weight:600}
 
 /* Dos días: del amanecer al fogón */
 .dias{background:var(--papel);color:var(--choco)}
@@ -108,8 +103,8 @@ a{color:inherit}
 
 /* Todo entra */
 .todo{background:var(--choco) url(assets/img/tierra.webp) center/cover;padding-block:clamp(64px,9vw,128px)}
-.todo ul{list-style:none;padding:0;font:400 clamp(2rem,7.4vw,6.4rem)/1.14 var(--disp);text-transform:uppercase}
-.todo li:nth-child(1){color:#ef7fb2}.todo li:nth-child(2){color:#f58a74}.todo li:nth-child(3){color:#f5a765}.todo li:nth-child(4){color:#f0c15e}.todo li:nth-child(5){color:#a9c380}.todo li:nth-child(6){color:#74c4b9}
+.todo ul{list-style:none;padding:0;font:400 clamp(2.1rem,7vw,5.6rem)/1.14 var(--disp);text-transform:uppercase}
+.todo li:nth-child(1){color:#ef7fb2}.todo li:nth-child(2){color:#f58a74}.todo li:nth-child(3){color:#f5a765}.todo li:nth-child(4){color:#f0c15e}.todo li:nth-child(5){color:#a9c380}.todo li:nth-child(6){color:#74c4b9}.todo li:nth-child(7){color:#8fb4dc}
 .todo p{margin-top:28px;font-size:clamp(1.2rem,1.8vw,1.5rem);max-width:30em}
 
 /* Entradas */
@@ -184,19 +179,18 @@ footer a{display:inline-block;padding:5px 0}
 @media (max-width:860px){
   .barra nav,.barra .btn{display:none}
   .barra .marco{height:56px}
-  .pie,.idea .marco,.reserva,.dudas .marco,.pasala .marco{grid-template-columns:1fr}
+  .pie,.reserva,.dudas .marco,.pasala .marco{grid-template-columns:1fr}
   .titulo{width:100%;min-width:0}
   .muro .marco{justify-content:flex-start;padding-top:max(36px,6vh)}
   .titulo .av{width:100%}
   .compra,.compra .btn{width:100%}
   .capas{height:24vh}
   .capas i{background-image:url(assets/img/capas-m.webp)}
-  .capa{background-position:78% center}
-  .capa::before{background:linear-gradient(0deg,rgb(42 22 16/.92),rgb(42 22 16/.6) 45%,transparent 85%)}
-  .capa--clara::before{background:linear-gradient(0deg,rgb(246 226 190/.88),rgb(246 226 190/.5) 45%,transparent 85%)}
-  .capa--fuego{min-height:440px;background:var(--choco-3) var(--f) 80% 0/auto 320px no-repeat}
-  .capa--fuego::before{background:linear-gradient(0deg,var(--choco-3) 29%,transparent 42%)}
-  .capa--cielo{min-height:400px;background-position:70% 40px}
+  .velada{align-items:flex-start;min-height:0;background-size:auto 520px;background-position:71% 100%;background-repeat:no-repeat;background-color:#170d2b;padding-bottom:420px}
+  .velada::before{background:linear-gradient(180deg,#170d2b calc(100% - 520px),transparent calc(100% - 400px))}
+  .velada .marco{padding-block:56px 0}
+  .tecnicas{grid-template-columns:1fr 1fr;gap:28px 16px}
+  .tecnicas p{font-size:1rem}
   .dia,.dia+.dia{background:linear-gradient(180deg,#f9e0b4,#f5c581 30%,#ee9653 52%,#c9544a 68%,#5c2a3c 84%,#241226)}
   .dia .marco{grid-template-columns:1fr;gap:44px}
   .dia h3{margin-bottom:0}
@@ -217,7 +211,7 @@ footer a{display:inline-block;padding:5px 0}
 
 <div class="barra" id="barra"><div class="marco">
   <a href="#inicio" aria-label="Volver al inicio"><img src="assets/img/debarro.svg" alt="DeBarro Pisado" width="902" height="100"></a>
-  <nav aria-label="Secciones"><a href="#talleres">Talleres</a><a href="#programa">Los dos días</a><a href="#lugar">El lugar</a><a href="#preguntas">Preguntas</a></nav>
+  <nav aria-label="Secciones"><a href="#festival">El festival</a><a href="#programa">Los dos días</a><a href="#talleres">Talleres</a><a href="#lugar">El lugar</a><a href="#preguntas">Preguntas</a></nav>
   <a class="btn" href="#entradas">Comprar entrada</a>
 </div></div>
 
@@ -233,7 +227,7 @@ footer a{display:inline-block;padding:5px 0}
     <div class="pie">
       <div>
         <p class="cuando">6 y 7 de marzo<br>Canning, Buenos Aires</p>
-        <p class="promesa">Dos días para aprender a construir con tierra, metiendo las manos en el barro. No hace falta experiencia.</p>
+        <p class="promesa">Un fin de semana para encontrarnos con la tierra. Música en vivo, fogón, feria y las manos y los pies en el barro.</p>
       </div>
       <div class="compra">
         <a class="btn" href="#entradas">Comprar entrada</a>
@@ -244,31 +238,23 @@ footer a{display:inline-block;padding:5px 0}
   <div class="capas" aria-hidden="true" id="capas"></div>
 </section>
 
-<section class="idea"><div class="marco">
-  <h2>El barro se pisa entre muchos</h2>
-  <p>Una casa de tierra se levanta con lo que hay bajo los pies y con la gente que se junta a hacerla. Durante un fin de semana, quienes construyen, enseñan o recién empiezan van a compartir el mismo barro y el mismo fogón.</p>
+<section class="todo" id="festival"><div class="marco">
+  <ul><li>Música en vivo</li><li>Fogón</li><li>Feria</li><li>Gastronomía</li><li>Talleres</li><li>Charlas</li><li>Infancias</li></ul>
+  <p>Una sola entrada para los dos días, con estacionamiento gratis. La comida se compra aparte, en los puestos de la feria.</p>
 </div></section>
 
-<section class="talleres" id="talleres">
-  <header class="marco">
-    <h2>Lo que te llevás aprendido</h2>
-    <p>Talleres prácticos y participativos, para quien nunca tocó el barro y para quien ya construye.</p>
-  </header>
-  <article class="capa" style="--f:url(assets/img/quincha.webp)"><div class="marco"><h3>Quincha</h3><p>Una estructura de madera o caña que se reviste con barro y paja.</p></div></article>
-  <article class="capa" style="--f:url(assets/img/adobe.webp)"><div class="marco"><h3>Mezclas<br>y adobes</h3><p>La base de toda construcción con tierra cruda.</p></div></article>
-  <article class="capa capa--clara" style="--f:url(assets/img/revoque.webp)"><div class="marco"><h3>Revoques</h3><p>Terminaciones de barro para interiores y exteriores.</p></div></article>
-  <article class="capa capa--fuego" style="--f:url(assets/img/estufa.webp)"><div class="marco"><h3>Estufas de masa térmica</h3><p>Calefacción eficiente construida en barro.</p></div></article>
-  <article class="capa" style="--f:url(assets/img/pintura.webp)"><div class="marco"><h3>Pinturas<br>naturales</h3><p>Color hecho con pigmentos y materiales naturales.</p></div></article>
-  <article class="capa capa--clara capa--cielo" style="--f:url(assets/img/techo.webp)"><div class="marco"><h3>Techos vivos</h3><p>Cubiertas vegetales que crecen sobre la casa.</p></div></article>
-  <div class="marco sigue"><p>Y más técnicas que se suman a la grilla final.</p><a class="btn" href="#entradas">Quiero aprender esto</a></div>
-</section>
+<section class="velada" id="noche"><div class="marco">
+  <h2>Cuando cae el sol, prendemos el fuego</h2>
+  <p>El sábado a la noche hay música en vivo y fogón comunitario. Si venís con acampe, te quedás a dormir ahí mismo.</p>
+  <a class="btn" href="#entradas">Quiero ir</a>
+</div></section>
 
 <section class="dias" id="programa">
-  <header class="marco"><h2>De la primera mezcla al último fogón</h2></header>
+  <header class="marco"><h2>Así es el fin de semana</h2></header>
   <div class="dia"><div class="marco">
     <h3>Sábado 6</h3>
-    <div><h4>Mañana</h4><p>Llegada, acreditación y primeros talleres prácticos.</p></div>
-    <div><h4>Tarde</h4><p>Talleres, charlas y recorrida por la feria.</p></div>
+    <div><h4>Mañana</h4><p>Llegada, recorrida por la feria y primeros talleres.</p></div>
+    <div><h4>Tarde</h4><p>Talleres, charlas y feria.</p></div>
     <div class="noche"><h4>Noche</h4><p>Música en vivo y fogón comunitario.</p></div>
   </div><div class="fuego"></div></div>
   <div class="dia"><div class="marco">
@@ -280,9 +266,20 @@ footer a{display:inline-block;padding:5px 0}
   <p class="marco nota">La grilla con horarios se publica acá y se manda por WhatsApp a quienes ya tienen su entrada.</p>
 </section>
 
-<section class="todo"><div class="marco">
-  <ul><li>Talleres</li><li>Charlas</li><li>Feria</li><li>Música en vivo</li><li>Fogón</li><li>Infancias</li></ul>
-  <p>Todo entra en la misma entrada, los dos días, con estacionamiento gratis.</p>
+<section class="talleres" id="talleres"><div class="marco">
+  <header>
+    <h2>El barro se pisa entre muchos</h2>
+    <p>De día hay talleres para meter las manos y los pies en el barro, con gente que ya construye y gente que lo toca por primera vez.</p>
+  </header>
+  <ul class="tecnicas">
+    <li style="--f:url(assets/img/quincha.webp);--p:62% center"><h3>Quincha</h3><p>Madera o caña, revestida con barro y paja.</p></li>
+    <li style="--f:url(assets/img/adobe.webp)"><h3>Mezclas y adobes</h3><p>La base de toda casa de tierra.</p></li>
+    <li style="--f:url(assets/img/revoque.webp)"><h3>Revoques</h3><p>La piel de barro de las paredes.</p></li>
+    <li style="--f:url(assets/img/estufa.webp);--p:78% 82%"><h3>Estufas de masa térmica</h3><p>Barro que guarda el calor del fuego.</p></li>
+    <li style="--f:url(assets/img/pintura.webp)"><h3>Pinturas naturales</h3><p>Color hecho con pigmentos naturales.</p></li>
+    <li style="--f:url(assets/img/techo.webp);--p:center 70%"><h3>Techos vivos</h3><p>Plantas que crecen sobre la casa.</p></li>
+  </ul>
+  <p class="mas">Y más técnicas que se suman a la grilla final.</p>
 </div></section>
 
 <section class="entradas" id="entradas"><div class="marco">
@@ -295,7 +292,7 @@ footer a{display:inline-block;padding:5px 0}
   <div class="boletos">
     <article class="boleto"><div class="foto" style="--f:url(assets/img/adobe.webp)"></div><div class="cuerpo">
       <h3>General</h3><div class="antes" data-antes="general"></div><div class="precio" data-precio="general"></div>
-      <p>Todos los talleres, las charlas, la feria, la música y el fogón.</p>
+      <p>La música, el fogón, la feria, los talleres y las charlas.</p>
       <p class="auto">Estacionamiento gratis</p>
       <button type="button" class="btn elegir" data-tipo="general">Comprar General</button>
       <button type="button" class="otra" data-tipo="general">Prefiero transferir</button>
@@ -371,7 +368,7 @@ footer a{display:inline-block;padding:5px 0}
 </main>
 
 <footer><div class="marco">
-  <p>Festival DeBarro Pisado, primera edición<br>6 y 7 de marzo de 2027<br>Las Tierras de Avalon, Canning</p>
+  <p>Hecho con tierra, agua, paja y comunidad.<br>Festival DeBarro Pisado, primera edición<br>6 y 7 de marzo de 2027<br>Las Tierras de Avalon, Canning</p>
   <p>Organizan<br><a href="https://www.instagram.com/debarropisado/" target="_blank" rel="noopener">@debarropisado</a><br>@lastierrasdeavalon<br>@maximilianomasciotra</p>
   <p><a href="#entradas">Comprar entrada</a><br><a class="waLink" href="#reserva">Escribinos por WhatsApp</a></p>
 </div></footer>
@@ -505,7 +502,7 @@ footer a{display:inline-block;padding:5px 0}
     else alert('No pudimos abrir WhatsApp. Escribinos por Instagram a @debarropisado para terminar la reserva.');
   });
 
-  $('compartirWA').href = 'https://wa.me/?text=' + encodeURIComponent('Mirá esto: Festival DeBarro Pisado, 6 y 7 de marzo en Canning. Dos días de talleres para aprender a construir con tierra, con feria, música, fogón y estacionamiento gratis. ¿Vamos? https://hayminga.org/debarropisado/');
+  $('compartirWA').href = 'https://wa.me/?text=' + encodeURIComponent('Mirá esto: Festival DeBarro Pisado, 6 y 7 de marzo en Canning. Música en vivo, fogón, feria y talleres para meter las manos en el barro. El estacionamiento es gratis. ¿Vamos? https://hayminga.org/debarropisado/');
 
   var vePortada = true, veEntradas = false;
   function barras() { $('barra').classList.toggle('ver', !vePortada); $('fija').classList.toggle('ver', !vePortada && !veEntradas); }
