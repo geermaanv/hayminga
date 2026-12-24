@@ -1,706 +1,447 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-AR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Festival DeBarro Pisado — 6 y 7 de marzo 2027</title>
-<meta name="description" content="1ra Edición del Festival DeBarro Pisado: un fin de semana para encontrarnos con la tierra. Talleres de bioconstrucción, charlas, feria, gastronomía y música. 6 y 7 de marzo de 2027, Las Tierras de Avalon, Canning.">
-
-<!--
-  ESTADO: ajustado con el feedback real de Maxi (WhatsApp, alias de
-  transferencia y 3 links de pago de Mercado Pago ya cargados en la hoja de
-  Parámetros). Título/jerarquía del hero siguiendo el flyer real del
-  festival; paleta "Bosque" y tipografía "Moderna" elegidas por Maxi como
-  punto de partida (panel de revisión sigue disponible para retocar).
-  Sin backend: Mercado Pago cobra en su propia página; quien paga por
-  transferencia manda el comprobante por WhatsApp. Confirmación y control
-  siguen siendo manuales (Excel/panel propio).
--->
-
-<script src="https://cdn.tailwindcss.com"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Festival DeBarro Pisado | 6 y 7 de marzo de 2027, Canning</title>
+<meta name="description" content="Dos días para aprender a construir con tierra. Talleres de quincha, adobe, revoques, estufas y techos vivos, con charlas, feria, música y fogón. Entradas desde $80.000.">
+<meta property="og:title" content="Festival DeBarro Pisado, 6 y 7 de marzo">
+<meta property="og:description" content="Dos días para aprender a construir con tierra. Las Tierras de Avalon, Canning.">
+<meta property="og:image" content="https://hayminga.org/debarropisado/assets/flyer.jpg">
+<meta property="og:url" content="https://hayminga.org/debarropisado/">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#3a2017">
+<!-- Precios, alias, WhatsApp y links de Mercado Pago: se editan en la hoja "Festival DeBarro Pisado - Parámetros" (los montos visibles están en este archivo). -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,500&family=Nunito+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<!-- Se cargan de una las 3 tipografías del panel de revisión (Editorial/Moderna/Cálida); una vez elegida la definitiva se puede sacar el resto. -->
-
-<script>
-  tailwind.config = {
-    theme: {
-      extend: {
-        colors: {
-          terracota: { DEFAULT: 'rgb(var(--c-terracota) / <alpha-value>)', oscuro: 'rgb(var(--c-terracota-oscuro) / <alpha-value>)' },
-          barro:     { DEFAULT: 'rgb(var(--c-barro) / <alpha-value>)', claro: 'rgb(var(--c-barro-claro) / <alpha-value>)' },
-          tierra:    { DEFAULT: 'rgb(var(--c-tierra) / <alpha-value>)', oscuro: 'rgb(var(--c-tierra-oscuro) / <alpha-value>)' },
-          bosque:    { DEFAULT: 'rgb(var(--c-bosque) / <alpha-value>)', oscuro: 'rgb(var(--c-bosque-oscuro) / <alpha-value>)' },
-          ocre:      { DEFAULT: 'rgb(var(--c-ocre) / <alpha-value>)' },
-          crema:     { DEFAULT: 'rgb(var(--c-crema) / <alpha-value>)', oscuro: 'rgb(var(--c-crema-oscuro) / <alpha-value>)' },
-        },
-        fontFamily: {
-          serif: ['Fraunces', 'serif'],
-          sans: ['Plus Jakarta Sans', 'sans-serif'],
-        },
-        fontSize: {
-          // Texto base más grande en toda la página (el borrador anterior
-          // dejaba casi todo el copy en text-sm/text-xs y se leía chico).
-          xs: ['0.875rem', { lineHeight: '1.5' }],   // antes 12px, ahora 14px
-          sm: ['1rem', { lineHeight: '1.65' }],       // antes 14px, ahora 16px
-          base: ['1.0625rem', { lineHeight: '1.65' }], // 17px
-        },
-      }
-    }
-  }
-</script>
-
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="assets/img/festival.svg">
 <style>
-  /* ============ Paleta 1 · "Tierra" (por defecto) ============ */
-  :root, body {
-    --c-terracota: 199 70 38;      --c-terracota-oscuro: 150 50 26;
-    --c-barro: 140 90 60;          --c-barro-claro: 176 122 88;
-    --c-tierra: 61 39 26;          --c-tierra-oscuro: 41 25 16;
-    --c-bosque: 61 90 56;          --c-bosque-oscuro: 38 62 36;
-    --c-ocre: 217 148 40;
-    --c-crema: 251 243 231;        --c-crema-oscuro: 240 225 200;
-  }
-  /* ============ Paleta 2 · "Bosque" (natural / verde) ============ */
-  body[data-paleta="2"] {
-    --c-terracota: 199 94 42;      --c-terracota-oscuro: 150 66 28;
-    --c-barro: 93 122 84;          --c-barro-claro: 130 156 118;
-    --c-tierra: 36 51 33;          --c-tierra-oscuro: 22 33 20;
-    --c-bosque: 58 107 74;         --c-bosque-oscuro: 36 70 48;
-    --c-ocre: 196 168 84;
-    --c-crema: 243 245 235;        --c-crema-oscuro: 227 232 212;
-  }
-  /* ============ Paleta 3 · "Fiesta" (vivo / alto contraste) ============ */
-  body[data-paleta="3"] {
-    --c-terracota: 224 68 44;      --c-terracota-oscuro: 178 48 30;
-    --c-barro: 196 120 54;         --c-barro-claro: 222 158 92;
-    --c-tierra: 43 27 20;          --c-tierra-oscuro: 28 17 12;
-    --c-bosque: 44 110 74;         --c-bosque-oscuro: 26 78 52;
-    --c-ocre: 245 181 38;
-    --c-crema: 255 248 232;        --c-crema-oscuro: 248 230 190;
-  }
+:root{
+  --choco:#3a2017; --choco-2:#4a2a1e; --choco-3:#2a1610;
+  --hueso:#f6eee2; --papel:#efe0c8; --arena:#dcc094;
+  --coral:#ec5f47; --coral-2:#f4745c; --rosa:#e0559b; --naranja:#f0a04b; --verde:#4fa79c;
+  --disp:"Bungee",Impact,sans-serif; --txt:"Bricolage Grotesque",system-ui,sans-serif;
+  --marco:clamp(20px,5vw,72px);
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px;-webkit-text-size-adjust:100%}
+body{font:400 1.125rem/1.55 var(--txt);color:var(--hueso);background:var(--choco);overflow-x:hidden}
+img{max-width:100%;height:auto;display:block}
+h1,h2,h3{font-family:var(--disp);font-weight:400;line-height:1.1;text-transform:uppercase;text-wrap:balance}
+h2{font-size:clamp(2.1rem,6vw,4.75rem)}
+p{text-wrap:pretty}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--naranja);outline-offset:3px;border-radius:4px}
+.marco{width:min(1280px,100%);margin-inline:auto;padding-inline:var(--marco)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:.7em 1.5em;border:0;border-radius:8px;background:var(--coral);color:#2a0f09;font:700 1.125rem/1.2 var(--txt);text-decoration:none;text-align:center;cursor:pointer;box-shadow:0 5px 0 #9c3321;transition:transform .12s,box-shadow .12s,background .15s}
+.btn:hover{background:var(--coral-2)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #9c3321}
+.btn--linea{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.btn--linea:hover{background:rgb(246 238 226/.12)}
+.btn--linea:active{box-shadow:inset 0 0 0 2px currentColor}
 
-  :root, body {
-    --font-body: 'Plus Jakarta Sans', sans-serif;
-    --font-display: 'Fraunces', serif;
-  }
-  /* Tipografía 2 · "Moderna" (una sola familia geométrica para todo) */
-  body[data-fuente="2"] { --font-body: 'Poppins', sans-serif; --font-display: 'Poppins', sans-serif; }
-  /* Tipografía 3 · "Cálida" (serif más redonda + sans suave) */
-  body[data-fuente="3"] { --font-body: 'Nunito Sans', sans-serif; --font-display: 'Lora', serif; }
+.barra{position:fixed;inset:0 0 auto;z-index:20;background:var(--choco-3);transform:translateY(-101%);transition:transform .25s}
+.barra.ver{transform:none}
+.barra .marco{display:flex;align-items:center;gap:28px;height:64px}
+.barra img{width:190px}
+.barra nav{display:flex;gap:24px;margin-left:auto;font-size:1rem;font-weight:600}
+.barra nav a{text-decoration:none;padding:8px 0}
+.barra nav a:hover{color:var(--naranja)}
+.barra .btn{min-height:44px;padding:.4em 1.1em;font-size:1rem;box-shadow:none}
 
-  body { font-family: var(--font-body); background: rgb(var(--c-crema)); color: rgb(var(--c-tierra)); transition: background .2s, color .2s; }
-  .font-display { font-family: var(--font-display); }
-  .hero-bg { background: linear-gradient(135deg, rgb(var(--c-barro)) 0%, rgb(var(--c-tierra)) 55%, rgb(var(--c-tierra-oscuro)) 100%); }
-  .blob { position: absolute; border-radius: 9999px; filter: blur(60px); opacity: .35; pointer-events: none; }
+/* Portada: el muro */
+.muro{position:relative;min-height:100svh;display:flex;flex-direction:column;background:var(--choco-2) url(assets/img/tierra.webp) center/cover;isolation:isolate;overflow:hidden}
+.muro .marco{flex:1;display:flex;flex-direction:column;justify-content:center;padding-block:clamp(28px,5vh,64px) 20px}
+.titulo{display:grid;gap:clamp(6px,1vw,14px);width:min(100%,calc((100svh - 550px)*3.05));min-width:min(100%,560px)}
+.titulo img{width:100%}
+.titulo .av{width:86%}
+.pie{display:grid;grid-template-columns:1fr auto;gap:28px 56px;align-items:end;margin-top:clamp(22px,3.6vh,40px)}
+.cuando{font-family:var(--disp);font-size:clamp(1.5rem,3vw,2.4rem);line-height:1.08}
+.pie p.promesa{margin-top:12px;font-size:clamp(1.125rem,1.5vw,1.35rem);max-width:34em}
+.compra{display:grid;gap:12px;justify-items:start}
+.compra .btn{font-size:1.25rem;min-height:64px;padding-inline:1.7em}
+.compra small{font-size:1rem;color:var(--papel)}
+.capas{position:relative;height:clamp(170px,29vh,320px);flex:none;-webkit-mask:linear-gradient(transparent,#000 16%);mask:linear-gradient(transparent,#000 16%)}
+.capas i{position:absolute;left:0;right:0;height:14.6%;background:url(assets/img/capas.webp) 0 0/100% 685%}
+@media (prefers-reduced-motion:no-preference){
+  .capas i{animation:caer .5s cubic-bezier(.5,0,.9,.6) backwards;animation-delay:calc((6 - var(--n))*.13s + .15s)}
+  @keyframes caer{0%{transform:translateY(-75vh) scaleY(1.7);opacity:0}25%{opacity:1}78%{transform:none}88%{transform:translateY(5px) scaleY(.82)}100%{transform:none}}
+}
 
-  /* Panel de revisión: botón activo resaltado */
-  .btnOpcion[aria-pressed="true"] { background: rgb(var(--c-ocre)); color: rgb(var(--c-tierra-oscuro)); border-color: transparent; font-weight: 700; }
+/* Manifiesto */
+.idea{background:var(--papel);color:var(--choco);padding-block:clamp(64px,10vw,140px)}
+.idea .marco{display:grid;grid-template-columns:1.35fr 1fr;gap:32px 72px;align-items:end}
+.idea p{font-size:clamp(1.125rem,1.5vw,1.3rem);max-width:34em}
 
-  /* Toggle de contenido: por defecto "completo" (se ve todo); en modo compacto se ocultan los .extra */
-  body[data-contenido="compacto"] .extra { display: none !important; }
+/* Talleres: cada técnica es una capa */
+.talleres{background:var(--choco-3);padding-bottom:clamp(40px,6vw,72px)}
+.talleres header{padding-block:clamp(56px,8vw,104px) clamp(40px,5vw,64px)}
+.talleres header p{margin-top:18px;max-width:36em;font-size:1.2rem;color:var(--papel)}
+.capa{position:relative;margin-top:-16px;min-height:clamp(270px,40vh,420px);display:flex;align-items:flex-end;background:var(--choco) var(--f) center/cover;color:var(--hueso);
+  clip-path:polygon(0 12px,9% 5px,21% 14px,34% 4px,47% 11px,61% 3px,73% 13px,86% 6px,100% 12px,100% calc(100% - 4px),88% 100%,74% calc(100% - 9px),60% calc(100% - 1px),45% calc(100% - 10px),30% calc(100% - 2px),16% calc(100% - 10px),0 calc(100% - 3px))}
+.capa::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgb(42 22 16/.86),rgb(42 22 16/.62) 38%,transparent 72%)}
+.capa .marco{position:relative;padding-block:44px 40px}
+.capa h3{font-size:clamp(2.1rem,7vw,5.75rem)}
+.capa p{margin-top:12px;font-size:clamp(1.125rem,1.5vw,1.3rem);max-width:27em}
+.capa--clara{color:var(--choco-3)}
+.capa--clara::before{background:linear-gradient(90deg,rgb(246 226 190/.8),rgb(246 226 190/.45) 45%,transparent 75%)}
+.capa--cielo{align-items:flex-start;min-height:clamp(380px,60vh,560px);background:#f4c98a var(--f) 70% 84px/max(100%,1300px) auto no-repeat}
+.capa--cielo::before{display:none}
+.capa--fuego{background-position:center 88%}
+.talleres .sigue{margin-top:36px;display:flex;flex-wrap:wrap;gap:20px 36px;align-items:center;justify-content:space-between}
 
-  @keyframes pulseCTA {
-    0%, 100% { box-shadow: 0 0 0 0 rgb(var(--c-terracota) / 0.45); }
-    50% { box-shadow: 0 0 0 14px rgb(var(--c-terracota) / 0); }
-  }
-  .cta-pulse { animation: pulseCTA 2.2s infinite; }
+/* Dos días: del amanecer al fogón */
+.dias{background:var(--papel);color:var(--choco)}
+.dias header{padding-block:clamp(56px,8vw,112px) clamp(32px,4vw,56px)}
+.dia{position:relative;background:linear-gradient(90deg,#f7dcae,#f6c57f 24%,#ef9a55 44%,#c9544a 57%,#7d3542 67%,#4a2138 80%,#241226)}
+.dia+.dia{background:linear-gradient(90deg,#f9e3bd,#f5cf90 26%,#efa862 46%,#c65a4a 58%,#853a45 68%,#572842 84%,#43203a)}
+.dia .marco{display:grid;grid-template-columns:repeat(3,1fr);gap:0 40px;padding-block:clamp(36px,5vw,64px)}
+.dia h3{grid-column:1/-1;font-size:clamp(2.4rem,7vw,6rem);margin-bottom:clamp(24px,5vw,64px);color:var(--choco-3)}
+.dia h4{font:400 1.35rem/1.1 var(--disp);text-transform:uppercase;margin-bottom:8px}
+.dia p{max-width:16em;font-weight:600}
+.dia .noche{color:var(--hueso)}
+.dia .fuego{position:absolute;right:0;bottom:0;width:36%;height:100%;pointer-events:none;background:radial-gradient(60% 70% at 62% 108%,rgb(255 150 50/.75),rgb(240 90 40/.32) 45%,transparent 72%)}
+.dia .marco>*{position:relative;z-index:1}
+.dias .nota{padding-block:26px 40px}
+
+/* Todo entra */
+.todo{background:var(--choco) url(assets/img/tierra.webp) center/cover;padding-block:clamp(64px,9vw,128px)}
+.todo ul{list-style:none;padding:0;font:400 clamp(2rem,7.4vw,6.4rem)/1.14 var(--disp);text-transform:uppercase}
+.todo li:nth-child(1){color:#ef7fb2}.todo li:nth-child(2){color:#f58a74}.todo li:nth-child(3){color:#f5a765}.todo li:nth-child(4){color:#f0c15e}.todo li:nth-child(5){color:#a9c380}.todo li:nth-child(6){color:#74c4b9}
+.todo p{margin-top:28px;font-size:clamp(1.2rem,1.8vw,1.5rem);max-width:30em}
+
+/* Entradas */
+.entradas{background:var(--papel);color:var(--choco);padding-block:clamp(64px,9vw,120px)}
+.entradas header{max-width:46em;margin-bottom:clamp(32px,4vw,56px)}
+.entradas header p{margin-top:16px;font-size:1.2rem}
+.boletos{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.boleto{display:flex;flex-direction:column;filter:drop-shadow(0 10px 18px rgb(58 32 23/.22))}
+.boleto .foto{height:120px;border-radius:12px 12px 0 0;background:var(--f) var(--p,center)/cover}
+.boleto .cuerpo{flex:1;display:flex;flex-direction:column;background:#fffaf1;border-radius:0 0 12px 12px;padding:34px 26px 26px;
+  -webkit-mask:radial-gradient(circle 11px at 0 0,transparent 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 11px at 100% 0,transparent 98%,#000) 100% 0/51% 100% no-repeat;
+  mask:radial-gradient(circle 11px at 0 0,transparent 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 11px at 100% 0,transparent 98%,#000) 100% 0/51% 100% no-repeat}
+.boleto h3{font-size:1.5rem}
+.precio{font:400 clamp(2.3rem,3.6vw,3.1rem)/1 var(--disp);margin:10px 0 14px}
+.boleto p{margin-bottom:24px}
+.boleto .btn{margin-top:auto;width:100%}
+.boleto .otra{margin-top:12px;min-height:44px;background:none;border:0;font:600 1rem var(--txt);color:var(--choco);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.boleto--fuerte .cuerpo{background:var(--choco-3);color:var(--hueso)}
+.boleto--fuerte .otra{color:var(--hueso)}
+.despues{margin-top:28px;max-width:44em}
+.reserva{margin-top:clamp(48px,6vw,80px);display:grid;grid-template-columns:1fr 1.25fr;gap:32px 72px;scroll-margin-top:90px}
+.reserva h3{font-size:clamp(1.5rem,2.8vw,2.2rem);margin-bottom:14px}
+.alias{margin-top:22px;padding:18px 20px;background:#fffaf1;border-radius:10px}
+.alias strong{display:block;font-size:1.4rem;overflow-wrap:anywhere}
+.alias button{margin-top:8px;min-height:44px;padding:0 14px;border:0;border-radius:6px;background:var(--choco);color:var(--hueso);font:600 1rem var(--txt);cursor:pointer}
+form{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+form label{font-weight:600;font-size:1rem;display:grid;gap:6px;align-content:start}
+form .ancho{grid-column:1/-1}
+input,select{width:100%;min-height:52px;padding:0 14px;border:2px solid #b89a73;border-radius:8px;background:#fffaf1;color:var(--choco);font:400 1.0625rem var(--txt)}
+.total{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}
+.total output{font:400 1.8rem var(--disp)}
+
+/* Lugar */
+.lugar{position:relative;background:#f4c98a url(assets/img/techo.webp) center bottom/max(100%,1300px) auto no-repeat;color:var(--choco-3)}
+.lugar .marco{min-height:680px;padding-block:clamp(48px,6vw,88px);display:flex;flex-direction:column;align-items:flex-start}
+.lugar h2{max-width:9em}
+.lugar .ficha{margin-top:auto;background:var(--choco-3);color:var(--hueso);padding:26px 28px;border-radius:12px;max-width:30em}
+.lugar .ficha p+p{margin-top:12px}
+.lugar .ficha .btn{margin-top:20px}
+
+.dudas{background:var(--papel);color:var(--choco);padding-block:clamp(64px,9vw,112px)}
+.dudas .marco{display:grid;grid-template-columns:1fr 1.6fr;gap:32px 72px;align-items:start}
+.dudas h2{font-size:clamp(2rem,4vw,3.2rem)}
+details{border-bottom:2px solid rgb(58 32 23/.2)}
+summary{padding:18px 40px 18px 0;font-weight:700;font-size:1.2rem;cursor:pointer;list-style:none;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:6px;top:10px;font:400 1.7rem var(--disp);color:#b8402b}
+details[open] summary::after{content:"\2212"}
+details p{padding-bottom:20px;max-width:42em}
+
+.pasala{background:var(--choco) url(assets/img/tierra.webp) center/cover;padding-block:clamp(64px,9vw,120px)}
+.pasala .marco{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:40px clamp(40px,7vw,104px);align-items:center}
+.pasala .flyer{border-radius:10px;box-shadow:0 24px 50px rgb(0 0 0/.45)}
+.pasala p{margin:18px 0 28px;font-size:1.2rem;max-width:32em}
+.fila{display:flex;flex-wrap:wrap;gap:16px}
+
+footer{background:var(--choco-3);padding-block:44px 48px;color:var(--papel);font-size:1rem}
+footer .marco{display:flex;flex-wrap:wrap;gap:24px 64px;justify-content:space-between}
+footer a{display:inline-block;padding:5px 0}
+.fija{display:none}
+
+@media (max-width:860px){
+  .barra nav,.barra .btn{display:none}
+  .barra .marco{height:56px}
+  .pie,.idea .marco,.reserva,.dudas .marco,.pasala .marco{grid-template-columns:1fr}
+  .titulo{width:100%;min-width:0}
+  .muro .marco{justify-content:flex-start;padding-top:max(36px,6vh)}
+  .titulo .av{width:100%}
+  .compra,.compra .btn{width:100%}
+  .capas{height:24vh}
+  .capas i{background-image:url(assets/img/capas-m.webp)}
+  .capa{background-position:78% center}
+  .capa::before{background:linear-gradient(0deg,rgb(42 22 16/.92),rgb(42 22 16/.6) 45%,transparent 85%)}
+  .capa--clara::before{background:linear-gradient(0deg,rgb(246 226 190/.88),rgb(246 226 190/.5) 45%,transparent 85%)}
+  .capa--fuego{min-height:440px;background:var(--choco-3) var(--f) 80% 0/auto 320px no-repeat}
+  .capa--fuego::before{background:linear-gradient(0deg,var(--choco-3) 29%,transparent 42%)}
+  .capa--cielo{min-height:400px;background-position:70% 40px}
+  .dia,.dia+.dia{background:linear-gradient(180deg,#f9e0b4,#f5c581 30%,#ee9653 52%,#c9544a 68%,#5c2a3c 84%,#241226)}
+  .dia .marco{grid-template-columns:1fr;gap:44px}
+  .dia h3{margin-bottom:0}
+  .dia .fuego{width:100%;height:34%}
+  .dia .marco>div:nth-of-type(3){padding-block:18px 28px}
+  .boletos{grid-template-columns:1fr;max-width:460px}
+  .pasala .flyer{width:220px}
+  .fija{position:fixed;z-index:20;inset:auto 0 0;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--choco-3);box-shadow:0 -6px 20px rgb(0 0 0/.35);transform:translateY(110%);transition:transform .25s;line-height:1.25;font-size:1rem}
+  .fija.ver{transform:none}
+  .fija .btn{min-height:48px;padding:.4em 1.2em;box-shadow:none;white-space:nowrap}
+  footer{padding-bottom:110px}
+}
+@media (max-width:460px){form{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style>
 </head>
-<body class="antialiased pb-16 md:pb-0" data-paleta="2" data-contenido="completo" data-fuente="2">
+<body>
 
-<!-- ======================= PANEL DE REVISIÓN (solo para esta etapa, flotante para no tapar el diseño) ======================= -->
-<button id="toggleRevision" class="fixed bottom-24 md:bottom-5 left-4 z-50 bg-tierra-oscuro text-crema rounded-full w-12 h-12 flex items-center justify-center shadow-xl text-xl" aria-label="Mostrar opciones de estilo" title="Opciones de estilo (paleta, tipografía, tamaño)">🎨</button>
-<div id="panelRevision" class="hidden fixed bottom-40 md:bottom-20 left-4 z-50 bg-tierra-oscuro text-crema text-xs rounded-2xl shadow-2xl p-4 w-72 max-w-[85vw] space-y-3">
-  <div class="flex items-center justify-between">
-    <span class="font-semibold">🎨 Modo revisión</span>
-    <button id="cerrarPanel" class="opacity-70 hover:opacity-100">✕</button>
-  </div>
-  <div>
-    <p class="opacity-70 mb-1">Paleta</p>
-    <div class="flex flex-wrap gap-1.5">
-      <button class="btnOpcion btnPaleta border border-crema/40 rounded-full px-3 py-1" data-paleta="1" aria-pressed="false">1 · Tierra</button>
-      <button class="btnOpcion btnPaleta border border-crema/40 rounded-full px-3 py-1" data-paleta="2" aria-pressed="true">2 · Bosque</button>
-      <button class="btnOpcion btnPaleta border border-crema/40 rounded-full px-3 py-1" data-paleta="3" aria-pressed="false">3 · Fiesta</button>
-    </div>
-  </div>
-  <div>
-    <p class="opacity-70 mb-1">Contenido</p>
-    <div class="flex flex-wrap gap-1.5">
-      <button class="btnOpcion btnContenido border border-crema/40 rounded-full px-3 py-1" data-contenido="compacto" aria-pressed="false">Compacto</button>
-      <button class="btnOpcion btnContenido border border-crema/40 rounded-full px-3 py-1" data-contenido="completo" aria-pressed="true">Completo</button>
-    </div>
-  </div>
-  <div>
-    <p class="opacity-70 mb-1">Tamaño de texto</p>
-    <div class="flex flex-wrap gap-1.5">
-      <button class="btnOpcion btnEscala border border-crema/40 rounded-full px-3 py-1" data-escala="chico" aria-pressed="false">Chico</button>
-      <button class="btnOpcion btnEscala border border-crema/40 rounded-full px-3 py-1" data-escala="normal" aria-pressed="true">Normal</button>
-      <button class="btnOpcion btnEscala border border-crema/40 rounded-full px-3 py-1" data-escala="grande" aria-pressed="false">Grande</button>
-    </div>
-  </div>
-  <div>
-    <p class="opacity-70 mb-1">Tipografía</p>
-    <div class="flex flex-wrap gap-1.5">
-      <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="1" aria-pressed="false">Editorial</button>
-      <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="2" aria-pressed="true">Moderna</button>
-      <button class="btnOpcion btnFuente border border-crema/40 rounded-full px-3 py-1" data-fuente="3" aria-pressed="false">Cálida</button>
-    </div>
-  </div>
-</div>
+<div class="barra" id="barra"><div class="marco">
+  <a href="#inicio" aria-label="Volver al inicio"><img src="assets/img/debarro.svg" alt="DeBarro Pisado" width="902" height="100"></a>
+  <nav aria-label="Secciones"><a href="#talleres">Talleres</a><a href="#programa">Los dos días</a><a href="#lugar">El lugar</a><a href="#preguntas">Preguntas</a></nav>
+  <a class="btn" href="#entradas">Comprar entrada</a>
+</div></div>
 
-<!-- ======================= BARRA FIJA DE RESERVA (mobile) ======================= -->
-<div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-terracota text-white px-4 py-3 flex items-center justify-between shadow-2xl">
-  <span class="text-sm font-semibold">Entradas desde $80.000</span>
-  <a href="#entradas" class="bg-white text-terracota font-bold px-5 py-2 rounded-full text-sm">Reservar</a>
-</div>
-
-<!-- ======================= HEADER ======================= -->
-<header class="sticky top-0 z-40 bg-crema/95 backdrop-blur border-b border-tierra/10">
-  <div class="max-w-6xl mx-auto px-5 flex items-center justify-between gap-4 h-16">
-    <a href="#" class="flex-shrink-0 font-display font-semibold text-xl text-tierra whitespace-nowrap">Festival <em class="text-terracota not-italic">Debarro Pisado</em></a>
-    <nav class="hidden xl:flex items-center gap-6 text-sm font-medium text-tierra/80 whitespace-nowrap">
-      <a href="#festival" class="hover:text-terracota">Sobre el festival</a>
-      <a href="#talleres" class="hover:text-terracota">Talleres</a>
-      <a href="#cronograma" class="hover:text-terracota">Cronograma</a>
-      <a href="#entradas" class="hover:text-terracota">Entradas</a>
-      <a href="#ubicacion" class="hover:text-terracota">Ubicación</a>
-      <a href="#faq" class="hover:text-terracota">Preguntas</a>
-    </nav>
-    <a href="#entradas" class="hidden xl:inline-block flex-shrink-0 bg-terracota hover:bg-terracota-oscuro text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow-md shadow-terracota/30">Reservar entrada</a>
-    <button id="menuBtn" class="xl:hidden text-tierra" aria-label="Abrir menú">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    </button>
-  </div>
-  <nav id="menuMobile" class="hidden xl:hidden flex flex-col gap-1 px-5 pb-4 text-tierra/80 text-sm font-medium bg-crema">
-    <a href="#festival" class="py-2">Sobre el festival</a>
-    <a href="#talleres" class="py-2">Talleres</a>
-    <a href="#cronograma" class="py-2">Cronograma</a>
-    <a href="#entradas" class="py-2">Entradas</a>
-    <a href="#ubicacion" class="py-2">Ubicación</a>
-    <a href="#faq" class="py-2">Preguntas</a>
-    <a href="#entradas" class="mt-2 text-center bg-terracota text-white font-semibold px-5 py-2.5 rounded-full">Reservar entrada</a>
-  </nav>
-</header>
-
-<!-- ======================= HERO ======================= -->
-<section class="hero-bg text-crema relative overflow-hidden">
-  <div class="blob w-96 h-96 bg-ocre -top-20 -right-20"></div>
-  <div class="blob w-80 h-80 bg-bosque bottom-0 -left-20"></div>
-  <div class="max-w-6xl mx-auto px-5 pt-16 pb-24 md:pt-24 md:pb-32 grid md:grid-cols-5 gap-10 items-center relative">
-    <div class="md:col-span-3">
-      <span class="inline-block bg-ocre/20 border border-ocre/40 text-ocre text-xs font-semibold tracking-wide uppercase px-3 py-1 rounded-full mb-5">Primera edición</span>
-      <h1 class="font-display font-semibold text-5xl md:text-7xl lg:text-8xl leading-[1.02] mb-3">Festival<br><em class="text-ocre not-italic">Debarro Pisado</em></h1>
-      <p class="font-display italic text-xl md:text-2xl text-crema/90 mb-5">En Las Tierras de Avalon</p>
-      <span class="inline-block bg-crema text-tierra font-semibold px-5 py-2 rounded-full mb-6">6 y 7 de Marzo · Las Tierras de Avalon, Canning, Bs. As.</span>
-      <p class="text-crema/80 mb-6 max-w-xl">Un evento para seguir compartiendo, aprendiendo y difundiendo la construcción natural.</p>
-
-      <div id="countdown" class="inline-flex items-center gap-4 bg-crema/10 border border-crema/20 rounded-2xl px-5 py-3 mb-6 backdrop-blur">
-        <div class="text-center"><p class="font-display text-2xl md:text-3xl font-semibold leading-none" id="cdDias">—</p><p class="text-[11px] uppercase tracking-wide text-crema/70">días</p></div>
-        <div class="w-px h-8 bg-crema/20"></div>
-        <p class="text-sm text-crema/80">para vivir el festival</p>
+<main>
+<section class="muro" id="inicio">
+  <div class="marco">
+    <h1 class="titulo">
+      <img src="assets/img/festival.svg" alt="Festival" width="902" height="164">
+      <img src="assets/img/debarro.svg" alt="DeBarro Pisado" width="902" height="100">
+      <img class="av" src="assets/img/avalon.svg" alt="en Las Tierras de Avalon" width="880" height="66">
+    </h1>
+    <div class="pie">
+      <div>
+        <p class="cuando">6 y 7 de marzo<br>Canning, Buenos Aires</p>
+        <p class="promesa">Dos días para aprender a construir con tierra, metiendo las manos en el barro. No hace falta experiencia.</p>
       </div>
-
-      <div class="flex flex-wrap gap-4 mb-6">
-        <a href="#entradas" class="cta-pulse bg-terracota hover:bg-terracota-oscuro text-white font-bold text-lg px-8 py-4 rounded-full transition shadow-lg shadow-terracota/40">Quiero mi entrada →</a>
-        <a href="#talleres" class="border border-crema/40 hover:bg-crema/10 font-semibold px-7 py-3.5 rounded-full transition">Ver talleres</a>
-      </div>
-      <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-crema/70">
-        <span>🗓️ 2 días completos</span>
-        <span>📍 Las Tierras de Avalon, Canning</span>
-        <span>🎟️ Entradas adultos desde $80.000 (menores $50.000)</span>
+      <div class="compra">
+        <a class="btn" href="#entradas">Comprar entrada</a>
+        <small>Desde $80.000 los dos días<span id="cuenta"></span></small>
       </div>
     </div>
-    <div class="md:col-span-2 bg-crema text-tierra rounded-2xl p-7 shadow-2xl">
-      <p class="font-display text-lg font-semibold mb-4">Lo esencial</p>
-      <ul class="space-y-3 text-base">
-        <li class="flex gap-2"><span class="text-terracota">●</span> 6 y 7 de marzo de 2027</li>
-        <li class="flex gap-2"><span class="text-terracota">●</span> Las Tierras de Avalon, Canning, Buenos Aires</li>
-        <li class="flex gap-2"><span class="text-terracota">●</span> Talleres, charlas, feria, gastronomía y música</li>
-        <li class="flex gap-2"><span class="text-terracota">●</span> Entradas adultos desde $80.000 (menores $50.000), con opción de acampe</li>
-        <li class="flex gap-2"><span class="text-terracota">●</span> Estacionamiento gratuito incluido</li>
-        <li class="flex gap-2"><span class="text-terracota">●</span> Pagás por Mercado Pago o transferencia</li>
-      </ul>
-      <a href="#entradas" class="mt-5 block text-center bg-terracota hover:bg-terracota-oscuro text-white font-bold py-3 rounded-full transition">Reservar ahora</a>
-    </div>
   </div>
-  <div class="absolute bottom-0 left-0 w-full overflow-hidden leading-none pointer-events-none">
-    <svg viewBox="0 0 1440 80" class="w-full h-12 md:h-16" preserveAspectRatio="none"><path d="M0,40 C240,80 480,0 720,20 C960,40 1200,90 1440,40 L1440,80 L0,80 Z" fill="rgb(var(--c-crema))"></path></svg>
-  </div>
+  <div class="capas" aria-hidden="true" id="capas"></div>
 </section>
 
-<!-- ======================= SOBRE EL FESTIVAL ======================= -->
-<section id="festival" class="max-w-6xl mx-auto px-5 py-20">
-  <div class="text-center max-w-2xl mx-auto mb-14">
-    <p class="text-terracota font-semibold text-sm uppercase tracking-wide mb-2">El espíritu del encuentro</p>
-    <h2 class="font-display font-semibold text-3xl md:text-4xl text-tierra">Actividades participativas, pensadas para todos</h2>
-  </div>
-  <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-14">
-    <div class="bg-white rounded-2xl p-6 border border-tierra/10 hover:shadow-lg hover:-translate-y-0.5 transition">
-      <div class="w-11 h-11 rounded-full bg-terracota/10 flex items-center justify-center text-terracota mb-4 text-xl">🧱</div>
-      <h3 class="font-display font-semibold text-lg mb-1">Talleres prácticos</h3>
-      <p class="text-sm text-tierra/70">Manos en el barro: técnicas de bioconstrucción para todos los niveles, de quien nunca tocó el barro a quien ya construye.</p>
-    </div>
-    <div class="bg-white rounded-2xl p-6 border border-tierra/10 hover:shadow-lg hover:-translate-y-0.5 transition">
-      <div class="w-11 h-11 rounded-full bg-bosque/10 flex items-center justify-center text-bosque mb-4 text-xl">💬</div>
-      <h3 class="font-display font-semibold text-lg mb-1">Charlas</h3>
-      <p class="text-sm text-tierra/70">Espacios de intercambio y aprendizaje entre quienes construyen, enseñan y estudian construcción natural.</p>
-    </div>
-    <div class="bg-white rounded-2xl p-6 border border-tierra/10 hover:shadow-lg hover:-translate-y-0.5 transition">
-      <div class="w-11 h-11 rounded-full bg-ocre/10 flex items-center justify-center text-ocre mb-4 text-xl">🧺</div>
-      <h3 class="font-display font-semibold text-lg mb-1">Feria y gastronomía</h3>
-      <p class="text-sm text-tierra/70">Feria agroecológica y propuestas gastronómicas durante todo el fin de semana, en el mismo predio.</p>
-    </div>
-    <div class="bg-white rounded-2xl p-6 border border-tierra/10 hover:shadow-lg hover:-translate-y-0.5 transition">
-      <div class="w-11 h-11 rounded-full bg-terracota/10 flex items-center justify-center text-terracota mb-4 text-xl">🎶</div>
-      <h3 class="font-display font-semibold text-lg mb-1">Música y fogón</h3>
-      <p class="text-sm text-tierra/70">Música en vivo y fogón comunitario para cerrar cada jornada, alrededor del mismo fuego que compartimos de día.</p>
-    </div>
-    <div class="bg-white rounded-2xl p-6 border border-tierra/10 hover:shadow-lg hover:-translate-y-0.5 transition">
-      <div class="w-11 h-11 rounded-full bg-bosque/10 flex items-center justify-center text-bosque mb-4 text-xl">🧒</div>
-      <h3 class="font-display font-semibold text-lg mb-1">Espacio para infancias</h3>
-      <p class="text-sm text-tierra/70">Un lugar pensado para que las familias puedan disfrutar del festival sin dejar a nadie afuera.</p>
-    </div>
-    <div class="bg-white rounded-2xl p-6 border border-tierra/10 hover:shadow-lg hover:-translate-y-0.5 transition">
-      <div class="w-11 h-11 rounded-full bg-ocre/10 flex items-center justify-center text-ocre mb-4 text-xl">🤝</div>
-      <h3 class="font-display font-semibold text-lg mb-1">Red de bioconstrucción</h3>
-      <p class="text-sm text-tierra/70">El barro como punto de encuentro, para seguir construyendo una red después del festival.</p>
-    </div>
-  </div>
-  <div class="extra bg-tierra text-crema rounded-2xl px-8 py-10 text-center">
-    <p class="font-display italic text-xl md:text-2xl leading-relaxed max-w-2xl mx-auto">"Un evento para seguir compartiendo, aprendiendo y difundiendo la construcción natural. El barro como punto de encuentro y seguir construyendo una red."</p>
-  </div>
+<section class="idea"><div class="marco">
+  <h2>El barro se pisa entre muchos</h2>
+  <p>Una casa de tierra se levanta con lo que hay bajo los pies y con la gente que se junta a hacerla. Durante un fin de semana, quienes construyen, enseñan o recién empiezan van a compartir el mismo barro y el mismo fogón.</p>
+</div></section>
+
+<section class="talleres" id="talleres">
+  <header class="marco">
+    <h2>Lo que te llevás aprendido</h2>
+    <p>Talleres prácticos y participativos, para quien nunca tocó el barro y para quien ya construye.</p>
+  </header>
+  <article class="capa" style="--f:url(assets/img/quincha.webp)"><div class="marco"><h3>Quincha</h3><p>Una estructura de madera o caña que se reviste con barro y paja.</p></div></article>
+  <article class="capa" style="--f:url(assets/img/adobe.webp)"><div class="marco"><h3>Mezclas<br>y adobes</h3><p>La base de toda construcción con tierra cruda.</p></div></article>
+  <article class="capa capa--clara" style="--f:url(assets/img/revoque.webp)"><div class="marco"><h3>Revoques</h3><p>Terminaciones de barro para interiores y exteriores.</p></div></article>
+  <article class="capa capa--fuego" style="--f:url(assets/img/estufa.webp)"><div class="marco"><h3>Estufas de masa térmica</h3><p>Calefacción eficiente construida en barro.</p></div></article>
+  <article class="capa" style="--f:url(assets/img/pintura.webp)"><div class="marco"><h3>Pinturas<br>naturales</h3><p>Color hecho con pigmentos y materiales naturales.</p></div></article>
+  <article class="capa capa--clara capa--cielo" style="--f:url(assets/img/techo.webp)"><div class="marco"><h3>Techos vivos</h3><p>Cubiertas vegetales que crecen sobre la casa.</p></div></article>
+  <div class="marco sigue"><p>Y más técnicas que se suman a la grilla final.</p><a class="btn" href="#entradas">Quiero aprender esto</a></div>
 </section>
 
-<!-- ======================= TALLERES ======================= -->
-<section id="talleres" class="bg-white border-y border-tierra/10">
-  <div class="max-w-6xl mx-auto px-5 py-20">
-    <div class="text-center max-w-2xl mx-auto mb-10">
-      <p class="text-terracota font-semibold text-sm uppercase tracking-wide mb-2">Técnicas de bioconstrucción</p>
-      <h2 class="font-display font-semibold text-3xl md:text-4xl text-tierra">Lo que vas a poder aprender</h2>
-      <p class="extra text-tierra/70 mt-3">Son talleres participativos: vas a meter las manos en el barro, no son demostraciones. Algunos pueden coincidir en el mismo horario — la grilla final define cómo se organizan.</p>
-    </div>
-    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
-      <div class="bg-crema border border-tierra/10 rounded-xl p-4"><p class="font-display font-semibold mb-1">Quincha</p><p class="extra text-xs text-tierra/60">Estructura de madera o caña revestida en barro y paja.</p></div>
-      <div class="bg-crema border border-tierra/10 rounded-xl p-4"><p class="font-display font-semibold mb-1">Mezclas y adobes</p><p class="extra text-xs text-tierra/60">La base de toda construcción con tierra cruda.</p></div>
-      <div class="bg-crema border border-tierra/10 rounded-xl p-4"><p class="font-display font-semibold mb-1">Revoques</p><p class="extra text-xs text-tierra/60">Terminaciones de barro para interiores y exteriores.</p></div>
-      <div class="bg-crema border border-tierra/10 rounded-xl p-4"><p class="font-display font-semibold mb-1">Estufas de masa térmica</p><p class="extra text-xs text-tierra/60">Calefacción eficiente construida en barro.</p></div>
-      <div class="bg-crema border border-tierra/10 rounded-xl p-4"><p class="font-display font-semibold mb-1">Pinturas naturales</p><p class="extra text-xs text-tierra/60">Terminaciones con pigmentos y materiales naturales.</p></div>
-      <div class="bg-crema border border-tierra/10 rounded-xl p-4"><p class="font-display font-semibold mb-1">Techos vivos</p><p class="extra text-xs text-tierra/60">Cubiertas vegetales para techos.</p></div>
-      <div class="bg-crema border border-tierra/10 rounded-xl p-4 sm:col-span-2 lg:col-span-2 flex items-center justify-center text-sm text-tierra/60">Y más técnicas que se van a sumar a la grilla final</div>
-    </div>
-  </div>
+<section class="dias" id="programa">
+  <header class="marco"><h2>De la primera mezcla al último fogón</h2></header>
+  <div class="dia"><div class="marco">
+    <h3>Sábado 6</h3>
+    <div><h4>Mañana</h4><p>Llegada, acreditación y primeros talleres prácticos.</p></div>
+    <div><h4>Tarde</h4><p>Talleres, charlas y recorrida por la feria.</p></div>
+    <div class="noche"><h4>Noche</h4><p>Música en vivo y fogón comunitario.</p></div>
+  </div><div class="fuego"></div></div>
+  <div class="dia"><div class="marco">
+    <h3>Domingo 7</h3>
+    <div><h4>Mañana</h4><p>Talleres y espacio para infancias.</p></div>
+    <div><h4>Tarde</h4><p>Charlas de cierre y feria agroecológica.</p></div>
+    <div class="noche"><h4>Noche</h4><p>Cierre del festival.</p></div>
+  </div></div>
+  <p class="marco nota">La grilla con horarios se publica acá y se manda por WhatsApp a quienes ya tienen su entrada.</p>
 </section>
 
-<!-- ======================= CRONOGRAMA ======================= -->
-<section id="cronograma" class="max-w-6xl mx-auto px-5 py-20">
-  <div class="text-center max-w-2xl mx-auto mb-10">
-    <p class="text-terracota font-semibold text-sm uppercase tracking-wide mb-2">Cronograma</p>
-    <h2 class="font-display font-semibold text-3xl md:text-4xl text-tierra">Cómo se va a organizar el fin de semana</h2>
+<section class="todo"><div class="marco">
+  <ul><li>Talleres</li><li>Charlas</li><li>Feria</li><li>Música en vivo</li><li>Fogón</li><li>Infancias</li></ul>
+  <p>Todo entra en la misma entrada, los dos días, con estacionamiento gratis.</p>
+</div></section>
+
+<section class="entradas" id="entradas"><div class="marco">
+  <header>
+    <h2>Elegí tu entrada</h2>
+    <p>Pagás con Mercado Pago o por transferencia. Las tres valen para los dos días completos.</p>
+  </header>
+  <div class="boletos">
+    <article class="boleto"><div class="foto" style="--f:url(assets/img/adobe.webp)"></div><div class="cuerpo">
+      <h3>General</h3><div class="precio">$80.000</div>
+      <p>Todos los talleres, las charlas, la feria, la música y el fogón.</p>
+      <button type="button" class="btn elegir" data-tipo="General ($80.000)">Comprar General</button>
+      <button type="button" class="otra" data-tipo="General ($80.000)">Prefiero transferir</button>
+    </div></article>
+    <article class="boleto boleto--fuerte"><div class="foto" style="--f:url(assets/img/estufa.webp);--p:78% 82%"></div><div class="cuerpo">
+      <h3>Con acampe</h3><div class="precio">$100.000</div>
+      <p>Todo lo de la General y te quedás a dormir en el predio. El fogón, sin mirar la hora.</p>
+      <button type="button" class="btn elegir" data-tipo="Con acampe ($100.000)">Comprar con acampe</button>
+      <button type="button" class="otra" data-tipo="Con acampe ($100.000)">Prefiero transferir</button>
+    </div></article>
+    <article class="boleto"><div class="foto" style="--f:url(assets/img/pintura.webp)"></div><div class="cuerpo">
+      <h3>Menores de 12</h3><div class="precio">$50.000</div>
+      <p>Los dos días y el espacio para infancias, junto a una persona adulta responsable.</p>
+      <button type="button" class="btn elegir" data-tipo="Menor de 12 ($50.000)">Comprar Menores</button>
+      <button type="button" class="otra" data-tipo="Menor de 12 ($50.000)">Prefiero transferir</button>
+    </div></article>
   </div>
-  <div class="flex justify-center gap-3 mb-6">
-    <button id="tabDia1" class="tabDia bg-terracota text-white font-semibold px-5 py-2 rounded-full">Día 1 · Sábado</button>
-    <button id="tabDia2" class="tabDia bg-crema border border-tierra/15 font-semibold px-5 py-2 rounded-full">Día 2 · Domingo</button>
-  </div>
-  <div id="panelDia1" class="grid sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
-    <div class="bg-white border border-tierra/10 rounded-xl p-5"><p class="text-xs uppercase tracking-wide text-terracota font-semibold mb-1">Mañana</p><p class="text-sm text-tierra/70">Llegada, acreditación y talleres prácticos.</p></div>
-    <div class="bg-white border border-tierra/10 rounded-xl p-5"><p class="text-xs uppercase tracking-wide text-terracota font-semibold mb-1">Tarde</p><p class="text-sm text-tierra/70">Talleres, charlas y recorrida por la feria.</p></div>
-    <div class="bg-white border border-tierra/10 rounded-xl p-5"><p class="text-xs uppercase tracking-wide text-terracota font-semibold mb-1">Noche</p><p class="text-sm text-tierra/70">Música en vivo y fogón comunitario.</p></div>
-  </div>
-  <div id="panelDia2" class="hidden grid sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
-    <div class="bg-white border border-tierra/10 rounded-xl p-5"><p class="text-xs uppercase tracking-wide text-terracota font-semibold mb-1">Mañana</p><p class="text-sm text-tierra/70">Talleres y espacio para infancias.</p></div>
-    <div class="bg-white border border-tierra/10 rounded-xl p-5"><p class="text-xs uppercase tracking-wide text-terracota font-semibold mb-1">Tarde</p><p class="text-sm text-tierra/70">Charlas de cierre y feria agroecológica.</p></div>
-    <div class="bg-white border border-tierra/10 rounded-xl p-5"><p class="text-xs uppercase tracking-wide text-terracota font-semibold mb-1">Noche</p><p class="text-sm text-tierra/70">Cierre del festival.</p></div>
-  </div>
-  <p class="text-center text-sm text-tierra/60 mt-8 max-w-xl mx-auto">La grilla horaria definitiva (con los talleres y charlas puntuales) se va a publicar acá y se va a enviar por WhatsApp a quienes ya reservaron su entrada.</p>
-</section>
+  <p class="despues">Después de pagar, mandanos el comprobante <a class="waLink" href="#reserva">por WhatsApp</a> con tu nombre. Te confirmamos el lugar en 24 a 48 horas.</p>
 
-<!-- ======================= GALERÍA (placeholder) ======================= -->
-<section class="bg-white border-y border-tierra/10">
-  <div class="max-w-6xl mx-auto px-5 py-16 text-center">
-    <p class="text-terracota font-semibold text-sm uppercase tracking-wide mb-2">Galería</p>
-    <h2 class="font-display font-semibold text-2xl md:text-3xl text-tierra mb-8">Estamos sumando fotos</h2>
-    <div class="grid grid-cols-3 md:grid-cols-6 gap-3 max-w-3xl mx-auto mb-4">
-      <div class="aspect-square bg-crema border border-tierra/10 rounded-lg flex items-center justify-center text-2xl text-tierra/30">📷</div>
-      <div class="aspect-square bg-crema border border-tierra/10 rounded-lg flex items-center justify-center text-2xl text-tierra/30">📷</div>
-      <div class="aspect-square bg-crema border border-tierra/10 rounded-lg flex items-center justify-center text-2xl text-tierra/30">📷</div>
-      <div class="aspect-square bg-crema border border-tierra/10 rounded-lg flex items-center justify-center text-2xl text-tierra/30">📷</div>
-      <div class="aspect-square bg-crema border border-tierra/10 rounded-lg flex items-center justify-center text-2xl text-tierra/30">📷</div>
-      <div class="aspect-square bg-crema border border-tierra/10 rounded-lg flex items-center justify-center text-2xl text-tierra/30">📷</div>
-    </div>
-    <p class="extra text-sm text-tierra/60">Este espacio se va a actualizar con fotos reales de encuentros anteriores y de la obra en Las Tierras de Avalon.</p>
-    <!-- PENDIENTE: reemplazar por fotos reales / link a Instagram del festival cuando esté confirmado -->
-  </div>
-</section>
-
-<!-- ======================= ENTRADAS ======================= -->
-<section id="entradas" class="bg-tierra text-crema">
-  <div class="max-w-6xl mx-auto px-5 py-20">
-    <div class="text-center max-w-2xl mx-auto mb-14">
-      <p class="text-ocre font-semibold text-sm uppercase tracking-wide mb-2">Entradas</p>
-      <h2 class="font-display font-semibold text-3xl md:text-4xl">Reservá tu lugar</h2>
-      <p class="text-crema/70 mt-3 text-sm">Pago por transferencia bancaria o Mercado Pago. No manejamos tarjeta de crédito ni efectivo. Tu lugar se confirma al recibir el comprobante.</p>
-      <p class="text-ocre font-semibold mt-2 text-sm">Todas las entradas incluyen estacionamiento gratuito.</p>
-    </div>
-
-    <div class="grid md:grid-cols-3 gap-6 mb-14">
-      <div class="bg-crema text-tierra rounded-2xl p-7 border border-crema/20">
-        <p class="font-display font-semibold text-lg mb-1">General</p>
-        <p class="text-3xl font-display font-semibold mb-3">$80.000</p>
-        <p class="text-sm text-tierra/70 mb-4">Acceso a los dos días, talleres, charlas y feria.</p>
-        <ul class="extra text-sm space-y-1.5 text-tierra/70 mb-5">
-          <li>✓ Acceso completo los dos días</li>
-          <li>✓ Talleres y charlas incluidos</li>
-          <li>✓ Feria y zona gastronómica</li>
-          <li>✓ Música y fogón nocturno</li>
-        </ul>
-        <button type="button" class="eligeEntrada w-full bg-terracota hover:bg-terracota-oscuro text-white font-semibold py-2.5 rounded-full transition" data-tipo="General ($80.000)">Elegir esta entrada</button>
-      </div>
-      <div class="bg-ocre text-tierra rounded-2xl p-7 border border-ocre relative md:scale-105 shadow-xl">
-        <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-terracota text-white text-xs font-semibold px-3 py-1 rounded-full">★ Más elegida</span>
-        <p class="font-display font-semibold text-lg mb-1">Con acampe</p>
-        <p class="text-3xl font-display font-semibold mb-3">$100.000</p>
-        <p class="text-sm text-tierra/80 mb-4">Acceso completo + acampe en el predio.</p>
-        <ul class="extra text-sm space-y-1.5 text-tierra/80 mb-5">
-          <li>✓ Todo lo de la entrada General</li>
-          <li>✓ Acampe en el predio todo el fin de semana</li>
-          <li>✓ Vivís el fogón y la noche del festival</li>
-        </ul>
-        <button type="button" class="eligeEntrada w-full bg-tierra hover:bg-tierra-oscuro text-crema font-semibold py-2.5 rounded-full transition" data-tipo="Con acampe ($100.000)">Elegir esta entrada</button>
-      </div>
-      <div class="bg-crema text-tierra rounded-2xl p-7 border border-crema/20">
-        <p class="font-display font-semibold text-lg mb-1">Menores de 12</p>
-        <p class="text-3xl font-display font-semibold mb-3">$50.000</p>
-        <p class="text-sm text-tierra/70 mb-4">Acceso a los dos días junto a un adulto responsable.</p>
-        <ul class="extra text-sm space-y-1.5 text-tierra/70 mb-5">
-          <li>✓ Acceso completo los dos días</li>
-          <li>✓ Espacio para infancias</li>
-          <li>✓ Acompañados por un adulto responsable</li>
-        </ul>
-        <button type="button" class="eligeEntrada w-full bg-terracota hover:bg-terracota-oscuro text-white font-semibold py-2.5 rounded-full transition" data-tipo="Menor de 12 ($50.000)">Elegir esta entrada</button>
-      </div>
-    </div>
-
-    <!-- Formulario de reserva -->
-    <div class="bg-crema text-tierra rounded-2xl p-8 max-w-2xl mx-auto" id="reservaBox">
-      <h3 class="font-display font-semibold text-xl mb-5">Datos para tu reserva</h3>
-      <form id="formReserva" class="space-y-4">
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium mb-1">Nombre</label>
-            <input type="text" id="r_nombre" required class="w-full border border-tierra/20 rounded-lg px-4 py-2.5 bg-white">
-          </div>
-          <div>
-            <label class="block text-sm font-medium mb-1">Apellido</label>
-            <input type="text" id="r_apellido" required class="w-full border border-tierra/20 rounded-lg px-4 py-2.5 bg-white">
-          </div>
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">Email</label>
-          <input type="email" id="r_email" required class="w-full border border-tierra/20 rounded-lg px-4 py-2.5 bg-white">
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">Teléfono (WhatsApp)</label>
-          <input type="tel" id="r_telefono" required class="w-full border border-tierra/20 rounded-lg px-4 py-2.5 bg-white">
-        </div>
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium mb-1">Tipo de entrada</label>
-            <select id="r_tipo" class="w-full border border-tierra/20 rounded-lg px-4 py-2.5 bg-white">
-              <option value="General ($80.000)">General ($80.000)</option>
-              <option value="Con acampe ($100.000)">Con acampe ($100.000)</option>
-              <option value="Menor de 12 ($50.000)">Menor de 12 ($50.000)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium mb-1">Cantidad</label>
-            <input type="number" id="r_cantidad" min="1" value="1" class="w-full border border-tierra/20 rounded-lg px-4 py-2.5 bg-white">
-          </div>
-        </div>
-        <button type="submit" class="w-full bg-terracota hover:bg-terracota-oscuro text-white font-semibold py-3 rounded-full transition">Continuar por WhatsApp</button>
-      </form>
-
-      <div id="datosPago" class="mt-6 pt-6 border-t border-tierra/10 text-sm">
-        <p class="font-semibold mb-2">Datos para transferencia</p>
-        <p>Alias: <strong id="aliasPago">PENDIENTE</strong> <span id="titularPago"></span></p>
-        <p class="mt-3 text-tierra/60">Una vez transferido, mandanos el comprobante por WhatsApp junto con tu nombre. Confirmamos tu lugar en 24-48hs.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ======================= UBICACIÓN ======================= -->
-<section id="ubicacion" class="max-w-6xl mx-auto px-5 py-20 text-center">
-  <p class="text-terracota font-semibold text-sm uppercase tracking-wide mb-2">Ubicación</p>
-  <h2 class="font-display font-semibold text-3xl md:text-4xl text-tierra mb-4">Las Tierras de Avalon</h2>
-  <p class="text-tierra/70 max-w-xl mx-auto mb-2">Canning, Buenos Aires.</p>
-  <p class="extra text-tierra/60 max-w-xl mx-auto mb-6 text-sm">Vamos a sumar indicaciones de cómo llegar y qué llevar antes del festival, junto con la grilla horaria.</p>
-  <a href="https://maps.google.com/?q=Las+Tierras+de+Avalon+Canning" target="_blank" rel="noopener" class="inline-block border border-tierra/30 hover:bg-tierra hover:text-crema font-semibold px-7 py-3 rounded-full transition">Ver en Google Maps</a>
-</section>
-
-<!-- ======================= FAQ ======================= -->
-<section id="faq" class="bg-white border-t border-tierra/10">
-  <div class="max-w-3xl mx-auto px-5 py-20">
-    <h2 class="font-display font-semibold text-3xl md:text-4xl text-tierra text-center mb-10">Preguntas frecuentes</h2>
-    <div class="space-y-3" id="faqList">
-      <div class="border border-tierra/10 rounded-xl">
-        <button class="faqBtn w-full text-left px-5 py-4 font-medium flex justify-between items-center">¿Cómo pago la entrada?<span class="faqIcon">+</span></button>
-        <div class="faqPanel hidden px-5 pb-4 text-sm text-tierra/70">Por transferencia bancaria o Mercado Pago. Mandamos los datos al completar el formulario de reserva. No se acepta tarjeta de crédito ni efectivo.</div>
-      </div>
-      <div class="border border-tierra/10 rounded-xl">
-        <button class="faqBtn w-full text-left px-5 py-4 font-medium flex justify-between items-center">¿Cuándo se confirma mi lugar?<span class="faqIcon">+</span></button>
-        <div class="faqPanel hidden px-5 pb-4 text-sm text-tierra/70">Al recibir el comprobante de pago. Lo revisamos a mano y te confirmamos por WhatsApp en 24-48hs.</div>
-      </div>
-      <div class="border border-tierra/10 rounded-xl">
-        <button class="faqBtn w-full text-left px-5 py-4 font-medium flex justify-between items-center">¿Se puede acampar?<span class="faqIcon">+</span></button>
-        <div class="faqPanel hidden px-5 pb-4 text-sm text-tierra/70">Sí, con la entrada "Con acampe". Más detalles sobre qué llevar se publican antes del evento.</div>
-      </div>
-      <div class="border border-tierra/10 rounded-xl">
-        <button class="faqBtn w-full text-left px-5 py-4 font-medium flex justify-between items-center">¿La entrada incluye comida?<span class="faqIcon">+</span></button>
-        <div class="faqPanel hidden px-5 pb-4 text-sm text-tierra/70">No, la entrada da acceso a talleres, charlas, feria y música. La comida es aparte, en los puestos de la feria gastronómica. Vamos a confirmar antes del evento si hay opciones vegetarianas, veganas o sin TACC.</div>
-      </div>
-      <div class="border border-tierra/10 rounded-xl">
-        <button class="faqBtn w-full text-left px-5 py-4 font-medium flex justify-between items-center">¿Qué pasa si llueve?<span class="faqIcon">+</span></button>
-        <div class="faqPanel hidden px-5 pb-4 text-sm text-tierra/70">El festival es al aire libre. Todavía estamos terminando de definir el plan para un día de lluvia — si hace falta reorganizar algo, avisamos por los mismos canales de contacto.</div>
-      </div>
-      <div class="border border-tierra/10 rounded-xl">
-        <button class="faqBtn w-full text-left px-5 py-4 font-medium flex justify-between items-center">¿Puedo transferir o cancelar mi entrada?<span class="faqIcon">+</span></button>
-        <div class="faqPanel hidden px-5 pb-4 text-sm text-tierra/70">Todavía no tenemos una política de devolución definida. Si no podés asistir, escribinos por WhatsApp y lo vemos caso por caso.</div>
-      </div>
-      <div class="border border-tierra/10 rounded-xl">
-        <button class="faqBtn w-full text-left px-5 py-4 font-medium flex justify-between items-center">¿Hay actividades para chicos?<span class="faqIcon">+</span></button>
-        <div class="faqPanel hidden px-5 pb-4 text-sm text-tierra/70">Sí, hay un espacio pensado para infancias durante todo el fin de semana.</div>
-      </div>
-      <div class="border border-tierra/10 rounded-xl">
-        <button class="faqBtn w-full text-left px-5 py-4 font-medium flex justify-between items-center">¿Qué voy a poder aprender?<span class="faqIcon">+</span></button>
-        <div class="faqPanel hidden px-5 pb-4 text-sm text-tierra/70">Técnicas como quincha, mezclas, adobes, revoques, estufas de masa térmica, pinturas naturales y techos vivos, entre otras.</div>
-      </div>
-      <div class="border border-tierra/10 rounded-xl">
-        <button class="faqBtn w-full text-left px-5 py-4 font-medium flex justify-between items-center">¿Hace falta tener experiencia?<span class="faqIcon">+</span></button>
-        <div class="faqPanel hidden px-5 pb-4 text-sm text-tierra/70">No, está pensado para todos los niveles, de quien nunca tocó el barro a quien ya construye.</div>
-      </div>
-      <div class="border border-tierra/10 rounded-xl">
-        <button class="faqBtn w-full text-left px-5 py-4 font-medium flex justify-between items-center">¿Puedo ir un solo día?<span class="faqIcon">+</span></button>
-        <div class="faqPanel hidden px-5 pb-4 text-sm text-tierra/70">La entrada es para el fin de semana completo. Si tenés una situación particular, escribinos por WhatsApp.</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ======================= FOOTER ======================= -->
-<footer class="bg-tierra-oscuro text-crema/70">
-  <div class="max-w-6xl mx-auto px-5 py-10 flex flex-col md:flex-row justify-between gap-6 text-sm">
+  <div class="reserva" id="reserva">
     <div>
-      <p class="font-display text-crema text-lg mb-1">Festival <em class="text-ocre not-italic">DeBarro Pisado</em></p>
-      <p>1ra edición — 6 y 7 de marzo de 2027</p>
-      <p class="extra mt-1 text-crema/50">Las Tierras de Avalon, Canning, Buenos Aires.</p>
+      <h3>Reservá por transferencia</h3>
+      <p>Completá tus datos y seguimos por WhatsApp con el pedido ya armado. Transferís, nos mandás el comprobante y listo.</p>
+      <div class="alias">Alias <strong id="aliasPago">Te lo pasamos por WhatsApp</strong><span id="titularPago"></span><br><button type="button" id="copiar" hidden>Copiar alias</button></div>
     </div>
-    <div class="flex flex-col gap-1">
-      <a href="#entradas" class="hover:text-crema">Reservar entrada</a>
-      <a href="#cronograma" class="hover:text-crema">Cronograma</a>
-      <a href="#faq" class="hover:text-crema">Preguntas frecuentes</a>
-      <a id="waFooter" href="#" class="hover:text-crema">WhatsApp (pendiente)</a>
-      <a href="https://www.instagram.com/debarropisado/" target="_blank" rel="noopener" class="hover:text-crema">Instagram @debarropisado</a>
-    </div>
+    <form id="formReserva">
+      <label>Nombre<input id="r_nombre" autocomplete="given-name" required></label>
+      <label>Apellido<input id="r_apellido" autocomplete="family-name" required></label>
+      <label>Email<input id="r_email" type="email" autocomplete="email" required></label>
+      <label>WhatsApp<input id="r_telefono" type="tel" autocomplete="tel" required></label>
+      <label>Entrada<select id="r_tipo"><option>General ($80.000)</option><option>Con acampe ($100.000)</option><option>Menor de 12 ($50.000)</option></select></label>
+      <label>Cantidad<input id="r_cantidad" type="number" inputmode="numeric" min="1" value="1" required></label>
+      <div class="ancho total"><span>Total a transferir</span><output id="total">$80.000</output></div>
+      <button class="btn ancho" type="submit">Reservar por WhatsApp</button>
+    </form>
   </div>
-  <div class="max-w-6xl mx-auto px-5 pb-8 text-xs text-crema/40">
-    <p>Organizan: <a href="https://www.instagram.com/debarropisado/" target="_blank" rel="noopener" class="underline hover:text-crema/70">@debarropisado</a> @lastierrasdeavalon @maximilianomasciotra</p>
+</div></section>
+
+<section class="lugar" id="lugar"><div class="marco">
+  <h2>Las Tierras de Avalon</h2>
+  <div class="ficha">
+    <p>Canning, Buenos Aires. Estacionamiento gratis para todas las entradas y lugar para acampar con la entrada Con acampe.</p>
+    <p>Antes del festival publicamos cómo llegar y qué traer.</p>
+    <a class="btn btn--linea" href="https://maps.google.com/?q=Las+Tierras+de+Avalon+Canning" target="_blank" rel="noopener">Ver en Google Maps</a>
   </div>
-</footer>
+</div></section>
+
+<section class="dudas" id="preguntas"><div class="marco">
+  <h2>Antes de comprar</h2>
+  <div>
+    <details open><summary>¿Hace falta tener experiencia?</summary><p>No. Está pensado para todos los niveles, de quien nunca tocó el barro a quien ya construye.</p></details>
+    <details><summary>¿Cómo pago y cuándo se confirma mi lugar?</summary><p>Con Mercado Pago o por transferencia bancaria. No se acepta tarjeta de crédito ni efectivo. Revisamos el comprobante a mano y te confirmamos por WhatsApp en 24 a 48 horas.</p></details>
+    <details><summary>¿Se puede acampar?</summary><p>Sí, con la entrada Con acampe. Antes del evento publicamos qué conviene llevar.</p></details>
+    <details><summary>¿Puedo ir con chicos?</summary><p>Sí. Hay un espacio pensado para infancias durante todo el fin de semana y una entrada para menores de 12.</p></details>
+    <details><summary>¿La entrada incluye comida?</summary><p>No, la comida se compra aparte en los puestos de la feria. Antes del evento confirmamos si hay opciones vegetarianas, veganas o sin TACC.</p></details>
+    <details><summary>¿Qué pasa si llueve?</summary><p>El festival es al aire libre. Todavía estamos definiendo el plan para un día de lluvia. Si hace falta reorganizar algo, te avisamos por WhatsApp.</p></details>
+    <details><summary>¿Puedo transferir o cancelar mi entrada?</summary><p>Todavía no hay una política de devolución definida. Si no podés venir, escribinos por WhatsApp y lo vemos.</p></details>
+    <details><summary>¿Puedo ir un solo día?</summary><p>La entrada es para el fin de semana completo. Si tenés una situación particular, escribinos por WhatsApp.</p></details>
+  </div>
+</div></section>
+
+<section class="pasala"><div class="marco">
+  <img class="flyer" src="assets/flyer.jpg" alt="Flyer del Festival DeBarro Pisado" width="1200" height="1600" loading="lazy">
+  <div>
+    <h2>Traé a tu gente</h2>
+    <p>¿Pensaste en alguien mientras leías esto? Mandáselo ahora y vengan juntos.</p>
+    <div class="fila"><a class="btn" id="compartirWA" href="#" target="_blank" rel="noopener">Compartir por WhatsApp</a><a class="btn btn--linea" href="assets/flyer.jpg" download="flyer-festival-debarropisado.jpg">Descargar flyer</a></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="marco">
+  <p>Festival DeBarro Pisado, primera edición<br>6 y 7 de marzo de 2027<br>Las Tierras de Avalon, Canning</p>
+  <p>Organizan<br><a href="https://www.instagram.com/debarropisado/" target="_blank" rel="noopener">@debarropisado</a><br>@lastierrasdeavalon<br>@maximilianomasciotra</p>
+  <p><a href="#entradas">Comprar entrada</a><br><a class="waLink" href="#reserva">Escribinos por WhatsApp</a></p>
+</div></footer>
+
+<div class="fija" id="fija"><span><strong>Desde $80.000</strong><br>6 y 7 de marzo</span><a class="btn" href="#entradas">Comprar</a></div>
 
 <script>
-  // ============ CONFIG ============
-  const CONFIG = {
-    whatsappNumero: 'PENDIENTE',
-    alias: 'PENDIENTE',
-    titular: '',
-    linkMpGeneral: null,
-    linkMpConAcampe: null,
-    linkMpMenor: null,
-    topePorCuentaARS: 2000000,
-  };
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var CONFIG = { whatsapp: '', alias: '', titular: '', mp: {} };
+  var PRECIOS = { 'General ($80.000)': 80000, 'Con acampe ($100.000)': 100000, 'Menor de 12 ($50.000)': 50000 };
+  var CLAVES_MP = { LinkMP_General: 'General ($80.000)', LinkMP_ConAcampe: 'Con acampe ($100.000)', LinkMP_Menor: 'Menor de 12 ($50.000)' };
+  // Registra cada reserva en la pestaña "Reservas" (ver apps-script/Reservas.gs).
+  var RESERVAS_URL = 'https://script.google.com/macros/s/AKfycbzK59viz-8po2BdIEqoUOC_6cEWTOa1HBiHovw2YncS4NT8P5iPwF-cR2MuAEhA8ujp4w/exec';
+  var PARAMS_URL = 'https://docs.google.com/spreadsheets/d/1WPB7344tRYLT2XZ4VZ1Ow08n4ZtVfBrC3Sshfu9pNYU/gviz/tq?tqx=out:json&sheet=Sheet1&headers=1';
 
-  // Apps Script Web App que registra cada reserva en la pestaña "Reservas" de
-  // la hoja de Parámetros (ver debarropisado/apps-script/Reservas.gs). Se
-  // actualiza a mano con la URL real una vez que esté deployado.
-  var APPS_SCRIPT_RESERVAS_URL = 'https://script.google.com/macros/s/AKfycbzK59viz-8po2BdIEqoUOC_6cEWTOa1HBiHovw2YncS4NT8P5iPwF-cR2MuAEhA8ujp4w/exec';
-
-  var PARAMS_SHEET_ID = '1WPB7344tRYLT2XZ4VZ1Ow08n4ZtVfBrC3Sshfu9pNYU';
-  var PARAMS_API_URL = 'https://docs.google.com/spreadsheets/d/' + PARAMS_SHEET_ID + '/gviz/tq?tqx=out:json&sheet=Sheet1&headers=1';
-
-  function aplicarConfigAlDom() {
-    document.getElementById('aliasPago').textContent = CONFIG.alias;
-    document.getElementById('titularPago').textContent = CONFIG.titular ? '(a nombre de ' + CONFIG.titular + ')' : '';
-    if (CONFIG.whatsappNumero && CONFIG.whatsappNumero !== 'PENDIENTE') {
-      document.getElementById('waFooter').href = 'https://wa.me/' + CONFIG.whatsappNumero;
-      document.getElementById('waFooter').textContent = 'WhatsApp';
-    }
+  for (var n = 0; n < 7; n++) {
+    var capa = document.createElement('i');
+    capa.style.cssText = '--n:' + n + ';top:' + (n * 14.2857) + '%;background-position:0 ' + (n * 100 / 6) + '%';
+    $('capas').appendChild(capa);
   }
 
-  function cargarParametros() {
-    fetch(PARAMS_API_URL)
-      .then(function(r) { return r.text(); })
-      .then(function(texto) {
-        var inicio = texto.indexOf('(') + 1;
-        var fin = texto.lastIndexOf(')');
-        var json = JSON.parse(texto.substring(inicio, fin));
-        var filas = json.table.rows || [];
-        filas.forEach(function(f) {
-          if (!f || !f.c || !f.c[0]) return;
-          var clave = String(f.c[0].v || '').trim();
-          var valor = f.c[1] ? f.c[1].v : '';
-          if (valor === null || valor === undefined) valor = '';
-          valor = String(valor).trim();
-          if (!clave || !valor) return;
-          if (clave === 'Alias') CONFIG.alias = valor;
-          if (clave === 'Titular') CONFIG.titular = valor;
-          if (clave === 'WhatsApp') CONFIG.whatsappNumero = valor;
-          if (clave === 'LinkMP_General') CONFIG.linkMpGeneral = valor;
-          if (clave === 'LinkMP_ConAcampe') CONFIG.linkMpConAcampe = valor;
-          if (clave === 'LinkMP_Menor') CONFIG.linkMpMenor = valor;
-          if (clave === 'TopePorCuentaARS') CONFIG.topePorCuentaARS = Number(valor) || CONFIG.topePorCuentaARS;
-        });
-      })
-      .catch(function(err) { console.warn('No se pudo cargar la hoja de parámetros, se usan valores por defecto.', err); })
-      .finally(function() { aplicarConfigAlDom(); });
+  fetch(PARAMS_URL).then(function (r) { return r.text(); }).then(function (t) {
+    var filas = JSON.parse(t.substring(t.indexOf('(') + 1, t.lastIndexOf(')'))).table.rows || [];
+    filas.forEach(function (f) {
+      if (!f.c || !f.c[0] || !f.c[1] || f.c[1].v == null) return;
+      var clave = String(f.c[0].v).trim(), valor = String(f.c[1].v).trim();
+      if (!valor) return;
+      if (clave === 'Alias') CONFIG.alias = valor;
+      if (clave === 'Titular') CONFIG.titular = valor;
+      if (clave === 'WhatsApp') CONFIG.whatsapp = valor.replace(/\D/g, '');
+      if (CLAVES_MP[clave] && /^https:\/\//.test(valor)) CONFIG.mp[CLAVES_MP[clave]] = valor;
+    });
+    if (CONFIG.alias) { $('aliasPago').textContent = CONFIG.alias; $('copiar').hidden = false; }
+    if (CONFIG.titular) $('titularPago').textContent = 'A nombre de ' + CONFIG.titular;
+    if (CONFIG.whatsapp) document.querySelectorAll('.waLink').forEach(function (a) {
+      a.href = 'https://wa.me/' + CONFIG.whatsapp; a.target = '_blank'; a.rel = 'noopener';
+    });
+  }).catch(function (e) { console.warn('No se pudo cargar la hoja de parámetros.', e); });
+
+  $('copiar').addEventListener('click', function () {
+    navigator.clipboard.writeText(CONFIG.alias).then(function () { $('copiar').textContent = 'Alias copiado'; });
+  });
+
+  var dias = Math.ceil((new Date('2027-03-06T00:00:00-03:00') - Date.now()) / 864e5);
+  if (dias > 1) $('cuenta').textContent = '. Faltan ' + dias + ' días.';
+
+  function calcularTotal() {
+    var t = PRECIOS[$('r_tipo').value] * Math.max(1, Number($('r_cantidad').value) || 1);
+    var texto = '$' + t.toLocaleString('es-AR');
+    $('total').textContent = texto;
+    return texto;
   }
+  $('r_tipo').addEventListener('change', calcularTotal);
+  $('r_cantidad').addEventListener('input', calcularTotal);
 
-  aplicarConfigAlDom();
-  cargarParametros();
-
-  // ============ Panel de revisión: paleta, contenido, tamaño de texto, tipografía ============
-  var ESCALAS = { chico: '93%', normal: '100%', grande: '112%' };
-  var TOGGLES = [
-    { claseBtn: 'btnPaleta', atributo: 'paleta', storageKey: 'debarropisado_paleta', aplicar: function(v) { document.body.dataset.paleta = v; } },
-    { claseBtn: 'btnContenido', atributo: 'contenido', storageKey: 'debarropisado_contenido', aplicar: function(v) { document.body.dataset.contenido = v; } },
-    { claseBtn: 'btnEscala', atributo: 'escala', storageKey: 'debarropisado_escala', aplicar: function(v) { document.documentElement.style.fontSize = ESCALAS[v] || ESCALAS.normal; } },
-    { claseBtn: 'btnFuente', atributo: 'fuente', storageKey: 'debarropisado_fuente', aplicar: function(v) { document.body.dataset.fuente = v; } },
-  ];
-
-  function marcarActivo(claseBtn, atributo, valor) {
-    document.querySelectorAll('.' + claseBtn).forEach(function(b) {
-      b.setAttribute('aria-pressed', b.dataset[atributo] === valor ? 'true' : 'false');
-    });
+  function irAlFormulario(tipo) {
+    $('r_tipo').value = tipo; calcularTotal();
+    $('reserva').scrollIntoView();
+    $('r_nombre').focus({ preventScroll: true });
   }
-
-  TOGGLES.forEach(function(t) {
-    document.querySelectorAll('.' + t.claseBtn).forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        var valor = btn.dataset[t.atributo];
-        t.aplicar(valor);
-        localStorage.setItem(t.storageKey, valor);
-        marcarActivo(t.claseBtn, t.atributo, valor);
-      });
-    });
-    var guardado = localStorage.getItem(t.storageKey);
-    if (guardado) { t.aplicar(guardado); marcarActivo(t.claseBtn, t.atributo, guardado); }
-  });
-
-  document.getElementById('toggleRevision').addEventListener('click', function() {
-    document.getElementById('panelRevision').classList.toggle('hidden');
-  });
-  document.getElementById('cerrarPanel').addEventListener('click', function() {
-    document.getElementById('panelRevision').classList.add('hidden');
-  });
-
-  // Cuenta regresiva hasta el festival (6 de marzo de 2027, hora de Argentina)
-  (function cuentaRegresiva() {
-    var fecha = new Date('2027-03-06T00:00:00-03:00').getTime();
-    function actualizar() {
-      var dias = Math.max(0, Math.ceil((fecha - Date.now()) / 86400000));
-      document.getElementById('cdDias').textContent = dias;
-    }
-    actualizar();
-    setInterval(actualizar, 60 * 60 * 1000);
-  })();
-
-  // Botones "Elegir esta entrada": si ya hay link de Mercado Pago para ese tipo, paga directo ahí;
-  // si no, preseleccionan el tipo y van al formulario (transferencia).
-  var LINKS_MP_POR_TIPO = {
-    'General ($80.000)': function() { return CONFIG.linkMpGeneral; },
-    'Con acampe ($100.000)': function() { return CONFIG.linkMpConAcampe; },
-    'Menor de 12 ($50.000)': function() { return CONFIG.linkMpMenor; },
-  };
-  document.querySelectorAll('.eligeEntrada').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      var getLink = LINKS_MP_POR_TIPO[btn.dataset.tipo];
-      var link = getLink ? getLink() : null;
-      if (link) {
-        window.open(link, '_blank');
-        return;
-      }
-      document.getElementById('r_tipo').value = btn.dataset.tipo;
-      document.getElementById('reservaBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      document.getElementById('r_nombre').focus({ preventScroll: true });
+  document.querySelectorAll('.elegir').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var link = CONFIG.mp[b.dataset.tipo];
+      if (link) window.open(link, '_blank', 'noopener'); else irAlFormulario(b.dataset.tipo);
     });
   });
+  document.querySelectorAll('.otra').forEach(function (b) { b.addEventListener('click', function () { irAlFormulario(b.dataset.tipo); }); });
 
-  // Menú mobile
-  document.getElementById('menuBtn').addEventListener('click', () => {
-    document.getElementById('menuMobile').classList.toggle('hidden');
-  });
-
-  // Tabs de cronograma
-  document.getElementById('tabDia1').addEventListener('click', function() {
-    document.getElementById('panelDia1').classList.remove('hidden');
-    document.getElementById('panelDia2').classList.add('hidden');
-    this.classList.add('bg-terracota', 'text-white'); this.classList.remove('bg-crema', 'border', 'border-tierra/15');
-    var d2 = document.getElementById('tabDia2'); d2.classList.remove('bg-terracota', 'text-white'); d2.classList.add('bg-crema', 'border', 'border-tierra/15');
-  });
-  document.getElementById('tabDia2').addEventListener('click', function() {
-    document.getElementById('panelDia2').classList.remove('hidden');
-    document.getElementById('panelDia1').classList.add('hidden');
-    this.classList.add('bg-terracota', 'text-white'); this.classList.remove('bg-crema', 'border', 'border-tierra/15');
-    var d1 = document.getElementById('tabDia1'); d1.classList.remove('bg-terracota', 'text-white'); d1.classList.add('bg-crema', 'border', 'border-tierra/15');
-  });
-
-  // FAQ accordion
-  document.querySelectorAll('.faqBtn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const panel = btn.nextElementSibling;
-      const icon = btn.querySelector('.faqIcon');
-      panel.classList.toggle('hidden');
-      icon.textContent = panel.classList.contains('hidden') ? '+' : '−';
-    });
-  });
-
-  // Formulario de reserva -> WhatsApp con resumen del pedido
-  document.getElementById('formReserva').addEventListener('submit', (e) => {
+  $('formReserva').addEventListener('submit', function (e) {
     e.preventDefault();
-    const nombre = document.getElementById('r_nombre').value.trim();
-    const apellido = document.getElementById('r_apellido').value.trim();
-    const email = document.getElementById('r_email').value.trim();
-    const telefono = document.getElementById('r_telefono').value.trim();
-    const tipo = document.getElementById('r_tipo').value;
-    const cantidad = document.getElementById('r_cantidad').value;
-
-    const PRECIOS_POR_TIPO = {
-      'General ($80.000)': 80000,
-      'Con acampe ($100.000)': 100000,
-      'Menor de 12 ($50.000)': 50000,
-    };
-    const precioUnitario = PRECIOS_POR_TIPO[tipo] || 0;
-    const montoTotal = precioUnitario * Number(cantidad || 1);
-
-    const mensaje = `Hola! Quiero reservar entrada al Festival DeBarro Pisado.\nNombre: ${nombre} ${apellido}\nEmail: ${email}\nTeléfono: ${telefono}\nTipo de entrada: ${tipo}\nCantidad: ${cantidad}\nMonto a transferir: $${montoTotal.toLocaleString('es-AR')}`;
-
-    if (APPS_SCRIPT_RESERVAS_URL !== 'PENDIENTE') {
-      // text/plain evita el preflight CORS que Apps Script no responde bien.
-      fetch(APPS_SCRIPT_RESERVAS_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ nombre, apellido, email, telefono, tipo, cantidad }),
-      }).catch(function(err) { console.warn('No se pudo registrar la reserva en la planilla.', err); });
-    }
-
-    if (CONFIG.whatsappNumero !== 'PENDIENTE') {
-      window.open('https://wa.me/' + CONFIG.whatsappNumero + '?text=' + encodeURIComponent(mensaje), '_blank');
-    } else {
-      alert('Reserva registrada (demo). Falta configurar el número de WhatsApp de contacto en CONFIG.whatsappNumero.');
-    }
+    var d = {}; ['nombre', 'apellido', 'email', 'telefono', 'tipo', 'cantidad'].forEach(function (k) { d[k] = $('r_' + k).value.trim(); });
+    // text/plain evita el preflight CORS que Apps Script no responde.
+    fetch(RESERVAS_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) })
+      .catch(function (err) { console.warn('No se pudo registrar la reserva.', err); });
+    var msj = 'Hola! Quiero reservar entrada al Festival DeBarro Pisado.\nNombre: ' + d.nombre + ' ' + d.apellido + '\nEmail: ' + d.email + '\nTeléfono: ' + d.telefono +
+      '\nTipo de entrada: ' + d.tipo + '\nCantidad: ' + d.cantidad + '\nMonto a transferir: ' + calcularTotal();
+    if (CONFIG.whatsapp) window.open('https://wa.me/' + CONFIG.whatsapp + '?text=' + encodeURIComponent(msj), '_blank');
+    else alert('No pudimos abrir WhatsApp. Escribinos por Instagram a @debarropisado para terminar la reserva.');
   });
-</script>
 
+  $('compartirWA').href = 'https://wa.me/?text=' + encodeURIComponent('Mirá esto: Festival DeBarro Pisado, 6 y 7 de marzo en Canning. Dos días de talleres para aprender a construir con tierra, con feria, música y fogón. ¿Vamos? https://hayminga.org/debarropisado/');
+
+  var vePortada = true, veEntradas = false;
+  function barras() { $('barra').classList.toggle('ver', !vePortada); $('fija').classList.toggle('ver', !vePortada && !veEntradas); }
+  new IntersectionObserver(function (es) { vePortada = es[es.length - 1].isIntersecting; barras(); }, { rootMargin: '-80px 0px 0px' }).observe($('inicio'));
+  new IntersectionObserver(function (es) { veEntradas = es[es.length - 1].isIntersecting; barras(); }).observe($('entradas'));
+})();
+</script>
 </body>
 </html>
