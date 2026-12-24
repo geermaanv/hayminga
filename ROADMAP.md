@@ -1926,6 +1926,30 @@ revisión externa):** `_test-actualizar-perfil.yml`,
 (scripts de migración puntual del Directorio, ya cumplieron su función)
 y borrados.
 
+## Festival DeBarro Pisado: una página de venta aparte (23-24/12)
+
+Maximiliano, socio de hayminga, pidió ayuda para vender las entradas de
+un festival de bioconstrucción. Se armó en `debarropisado/`, sin tocar el
+sitio principal ni el importador. Lo que quedó aprendido:
+
+- **La captura temprana ahorra vueltas.** Varios rediseños se rechazaron
+  recién al verlos terminados. Funcionó mostrar una captura antes de
+  pulir.
+- **El flyer era la identidad que faltaba.** Los primeros diseños no lo
+  usaban. El que gustó sale de ahí: título, colores y capas de tierra.
+- **Vender un festival no es vender un curso.** El organizador leyó la
+  página como una capacitación: abría con "aprender", y los talleres
+  ocupaban tres pantallas de celular antes de nombrar la música. Se dio
+  vuelta el orden y se recuperó la frase de su propio documento, que un
+  rediseño había perdido.
+- **Un precio por mes necesita un link de pago por mes.** Los links de
+  Mercado Pago cobran un monto fijo. Mientras falten los de enero, cada
+  botón dice cuánto cobra, para que nadie pague de más sin saberlo.
+
+Los generadores de imágenes y las pruebas vivían en una carpeta temporal
+y se perdían con la sesión. Ahora están en `debarropisado/herramientas/`,
+y las reglas en `debarropisado/CLAUDE.md`.
+
 ## Métricas a monitorear
 
 **Ahora (F1):**
