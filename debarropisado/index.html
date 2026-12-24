@@ -118,6 +118,7 @@ a{color:inherit}
 .entradas header p{margin-top:16px;font-size:1.2rem}
 .oferta{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 28px;margin-bottom:28px;padding:18px 26px 20px;border-radius:12px;background:var(--naranja);color:#2a0f09}
 .oferta[hidden]{display:none}
+.aviso{margin:-8px 0 24px;font-weight:600}
 .oferta strong{font:400 clamp(1.5rem,3vw,2.3rem)/1.1 var(--disp);text-transform:uppercase}
 .oferta span{font-weight:600}
 .boletos{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
@@ -290,6 +291,7 @@ footer a{display:inline-block;padding:5px 0}
     <p>Las tres valen para los dos días completos. Pagás con Mercado Pago o por transferencia.</p>
   </header>
   <p class="oferta" id="oferta" hidden></p>
+  <p class="aviso" id="soloTransferencia" hidden>Por ahora, el precio de enero es pagando por transferencia.</p>
   <div class="boletos">
     <article class="boleto"><div class="foto" style="--f:url(assets/img/adobe.webp)"></div><div class="cuerpo">
       <h3>General</h3><div class="antes" data-antes="general"></div><div class="precio" data-precio="general"></div>
@@ -395,6 +397,22 @@ footer a{display:inline-block;padding:5px 0}
     for (var i = 0; i < ETAPAS.length; i++) if (!ETAPAS[i].hasta || Date.now() < new Date(ETAPAS[i].hasta)) return i;
   }
   function precio(tipo) { return ETAPAS[indiceEtapa()].precios[tipo]; }
+  // En enero, si falta el link propio, se usa el de febrero y cada botón dice cuánto cobra.
+  function linkMP(tipo) {
+    var i = indiceEtapa(), clave = CLAVES_MP[tipo], propio = CONFIG.mp[clave + ETAPAS[i].sufijo];
+    if (propio) return { url: propio };
+    return i === 0 && CONFIG.mp[clave] ? { url: CONFIG.mp[clave], cobra: ETAPAS[1].precios[tipo] } : null;
+  }
+  function pintarPagos() {
+    var prestado = false;
+    document.querySelectorAll('.elegir, .otra').forEach(function (b) {
+      var link = linkMP(b.dataset.tipo), cobra = link && link.cobra, esMP = b.classList.contains('elegir');
+      if (!b.dataset.texto) b.dataset.texto = b.textContent;
+      if (cobra) prestado = true;
+      b.textContent = !cobra ? b.dataset.texto : esMP ? 'Mercado Pago: ' + pesos(cobra) : 'Transferencia: ' + pesos(precio(b.dataset.tipo));
+    });
+    $('soloTransferencia').hidden = !prestado;
+  }
   function pesos(n) { return '$' + n.toLocaleString('es-AR'); }
   function etiqueta(tipo) { return NOMBRES[tipo] + ' (' + pesos(precio(tipo)) + ')'; }
   // Registra cada reserva en la pestaña "Reservas" (ver apps-script/Reservas.gs).
@@ -423,6 +441,7 @@ footer a{display:inline-block;padding:5px 0}
     if (CONFIG.whatsapp) document.querySelectorAll('.waLink').forEach(function (a) {
       a.href = 'https://wa.me/' + CONFIG.whatsapp; a.target = '_blank'; a.rel = 'noopener';
     });
+    pintarPagos();
   }).catch(function (e) { console.warn('No se pudo cargar la hoja de parámetros.', e); });
 
   $('copiar').addEventListener('click', function () {
@@ -445,6 +464,7 @@ footer a{display:inline-block;padding:5px 0}
     $('precioFija').textContent = pesos(precio('general'));
     $('plazoFija').textContent = prox ? 'Hasta el ' + e.limite : '6 y 7 de marzo';
     calcularTotal();
+    pintarPagos();
   }
 
   function calcularTotal() {
@@ -465,8 +485,8 @@ footer a{display:inline-block;padding:5px 0}
   document.querySelectorAll('.elegir').forEach(function (b) {
     b.addEventListener('click', function () {
       pintarPrecios();
-      var link = CONFIG.mp[CLAVES_MP[b.dataset.tipo] + ETAPAS[indiceEtapa()].sufijo];
-      if (link) window.open(link, '_blank', 'noopener'); else irAlFormulario(b.dataset.tipo);
+      var link = linkMP(b.dataset.tipo);
+      if (link) window.open(link.url, '_blank', 'noopener'); else irAlFormulario(b.dataset.tipo);
     });
   });
   document.querySelectorAll('.otra').forEach(function (b) { b.addEventListener('click', function () { irAlFormulario(b.dataset.tipo); }); });
