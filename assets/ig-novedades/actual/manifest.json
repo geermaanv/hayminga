@@ -1,17 +1,9 @@
 {
-  "clave": "novedades:2026-12-25-3808",
-  "generado": "2026-12-25",
-  "tipo": "foto",
-  "eventos_ids": [
-    "3808616a27"
-  ],
-  "eventos_count": 1,
-  "caption": "Recién sumado a hayminga.org 🌿\n\n📌 Obrarq Stream: Solución al Estrés Térmico\n📅 25 de diciembre · Virtual\n👤 Organiza: @obrarq.stream\n\n🔗 Ficha completa en https://hayminga.org/evento/3808616a27/ (o desde el link en bio).\n¿Organizás un taller o minga? Etiquetá a @hayminga o usá #hayminga, o mandanos el flyer por WhatsApp o mail desde hayminga.org.\n\n#hayminga #bioconstruccion #construccionnatural #arquitecturasustentable #permacultura #construccionentierra #argentina",
-  "placas": [
-    {
-      "archivo": "placa-01.jpg",
-      "url": "https://hayminga.org/assets/ig-novedades/actual/placa-01.jpg",
-      "username": "obrarq.stream"
-    }
-  ]
+  "clave": "novedades:2026-12-26",
+  "generado": "2026-12-26",
+  "tipo": "vacio",
+  "eventos_ids": [],
+  "eventos_count": 0,
+  "caption": "",
+  "placas": []
 }
