@@ -6,16 +6,16 @@
 
    Necesita Playwright. Termina con código 1 si algo falla.
    Nunca escribe reservas ni abre pagos: script.google.com, Mercado Pago y WhatsApp
-   se interceptan. Los precios se prueban con una planilla simulada; al final se
-   listan los links que hay hoy en la planilla real, para revisarlos a ojo. */
+   se interceptan. */
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 
 const RAIZ = path.join(__dirname, '..');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg' };
 const TAMANOS = [['minimo', 320, 640], ['celular', 390, 844], ['tablet', 800, 1100], ['compu', 1440, 900], ['grande', 1920, 1000]];
-const CLAVES = { general: 'LinkMP_General', acampe: 'LinkMP_ConAcampe', menor: 'LinkMP_Menor' };
-// Si cambian los PRECIOS de index.html, cambiarlos también acá.
+const LINKS = { general: 'https://mpago.la/1bhNnjv', acampe: 'https://mpago.la/17BnWHW', menor: 'https://mpago.la/14RHyJ8' };
+const WHATSAPP = '5491135812983';
+// Si cambian CONFIG o PRECIOS en index.html, cambiarlos también acá.
 const PRECIOS = { general: '$80.000', acampe: '$100.000', menor: '$50.000' };
 const DOBLES = { general: '$160.000', acampe: '$200.000', menor: '$100.000' };
 const NOMBRES = { general: 'General', acampe: 'Con acampe', menor: 'Menor de 12' };
@@ -36,27 +36,19 @@ function servir() {
   });
 }
 
-function planilla(conLinks) {
-  const filas = [['Alias', 'alias.prueba'], ['Titular', 'Prueba'], ['WhatsApp', '5491100000000']];
-  if (conLinks) Object.values(CLAVES).forEach(function (k) { filas.push([k, 'https://mpago.la/' + k]); });
-  const rows = filas.map(function (f) { return { c: f.map(function (v) { return { v: v }; }) }; });
-  return 'google.visualization.Query.setResponse(' + JSON.stringify({ table: { rows: rows } }) + ');';
-}
-
 async function abrir(navegador, url, op) {
   const c = await navegador.newContext({ viewport: { width: op.ancho || 390, height: op.alto || 844 }, deviceScaleFactor: 2 });
-  const posts = [], errores = [];
-  await c.route(/script\.google\.com/, function (r) { posts.push(r.request().postData()); r.fulfill({ body: 'ok' }); });
+  const posts = [], avisos = [], errores = [];
+  await c.route(/script\.google\.com/, function (r) { if (r.request().method() === 'POST') posts.push(r.request().postData()); else avisos.push(r.request().url().split('?')[1]); r.fulfill({ body: 'ok' }); });
   await c.route(/mpago|mercadopago|wa\.me/, function (r) { r.fulfill({ body: 'x' }); });
-  if (op.planilla) await c.route(/docs\.google\.com/, function (r) { r.fulfill({ body: op.planilla, headers: { 'Access-Control-Allow-Origin': '*' } }); });
+  await c.route(/docs\.google\.com/, function (r) { errores.push('lee la planilla'); r.abort(); });
   const p = await c.newPage();
   p.on('pageerror', function (e) { errores.push(e.message); });
   p.on('requestfailed', function (r) { errores.push('no cargó ' + r.url()); });
   p.on('response', function (r) { if (r.status() > 399) errores.push(r.status() + ' ' + r.url()); });
   await p.goto(url, { waitUntil: 'load' });
-  await p.waitForFunction(function () { return document.querySelector('.waLink').href.includes('wa.me'); }, null, { timeout: 10000 }).catch(function () { errores.push('no cargó la planilla'); });
   await p.evaluate(function () { return document.fonts.ready; });
-  return { c: c, p: p, posts: posts, errores: errores };
+  return { c: c, p: p, posts: posts, avisos: avisos, errores: errores };
 }
 
 async function comprar(x, tipo, cantidad) {
@@ -68,7 +60,7 @@ async function comprar(x, tipo, cantidad) {
 }
 
 async function diseno(b, url, capturas, [n, ancho, alto]) {
-  const x = await abrir(b, url, { ancho: ancho, alto: alto, planilla: planilla(true) });
+  const x = await abrir(b, url, { ancho: ancho, alto: alto });
   await x.p.evaluate(async function () {
     document.querySelectorAll('img').forEach(function (i) { i.loading = 'eager'; });
     await Promise.all([...document.images].map(function (i) { return i.decode().catch(function () {}); }));
@@ -89,42 +81,31 @@ async function diseno(b, url, capturas, [n, ancho, alto]) {
   await x.c.close();
 }
 
-async function compra(b, url, tipo, cantidad) {
-  const x = await abrir(b, url, { planilla: planilla(true) }), mal = [];
+async function compra(b, url, capturas, tipo, cantidad) {
+  const x = await abrir(b, url, {}), mal = [];
   const total = (cantidad === 1 ? PRECIOS : DOBLES)[tipo];
   const precio = await x.p.textContent('[data-precio=' + tipo + ']');
   if (precio !== PRECIOS[tipo]) mal.push('muestra ' + precio);
   await comprar(x, tipo, cantidad);
+  if (capturas && tipo === 'acampe' && cantidad === 2) { await x.p.waitForTimeout(1200); await x.p.screenshot({ path: path.join(capturas, 'pago.png') }); }
   const post = JSON.parse(x.posts[0] || '{}');
   if (x.posts.length !== 1 || post.tipo !== NOMBRES[tipo] + ' (' + PRECIOS[tipo] + ')' || post.clave !== tipo || post.cantidad !== String(cantidad) || post.total !== total) mal.push('los datos se mandan mal: ' + x.posts);
   const mp = await x.p.getAttribute('#irMP', 'href');
-  if (mp !== 'https://mpago.la/' + CLAVES[tipo] || !await x.p.isVisible('#irMP')) mal.push('Mercado Pago abre ' + mp);
+  if (mp !== LINKS[tipo] || !await x.p.isVisible('#irMP')) mal.push('Mercado Pago abre ' + mp);
   if (await x.p.isVisible('#avisoCantidad') !== cantidad > 1) mal.push('aviso de cantidad mal');
   if (!(await x.p.textContent('#tituloAlias')).includes(total)) mal.push('la transferencia no dice ' + total);
   const wa = decodeURIComponent(await x.p.getAttribute('#mandarComprobante', 'href'));
-  if (!wa.startsWith('https://wa.me/5491100000000?text=Hola, soy Ana Prueba.') || !wa.includes('total ' + total)) mal.push('WhatsApp: ' + wa);
+  if (!wa.startsWith('https://wa.me/' + WHATSAPP + '?text=Hola, soy Ana Prueba.') || !wa.includes('total ' + total)) mal.push('WhatsApp: ' + wa);
+  const codigo = post.codigo || '';
+  if (!/^DP-[A-Z2-9]{5}$/.test(codigo) || !wa.includes(codigo) || !(await x.p.textContent('#resumen')).includes(codigo)) mal.push('código de compra: ' + codigo);
+  for (const id of ['#irMP', '#copiar', '#mandarComprobante']) { await x.p.click(id); await x.p.waitForTimeout(300); }
+  const esperados = ['accion=pago&codigo=' + codigo + '&medio=mp', 'accion=pago&codigo=' + codigo + '&medio=transferencia', 'accion=comprobante&codigo=' + codigo];
+  if (!/^(Alias copiado|Copialo a mano)/.test(await x.p.textContent('#copiar'))) mal.push('el botón de copiar no avisa');
+  if (x.avisos.join() !== esperados.join()) mal.push('avisos: ' + x.avisos);
   await x.p.click('#otraEntrada');
   if (!await x.p.isVisible('#formReserva') || await x.p.isVisible('#pago') || await x.p.inputValue('#r_nombre') !== 'Ana') mal.push('no deja sumar otra entrada');
   mal.push(...x.errores);
   ver(!mal.length, 'compra ' + tipo + ' x' + cantidad + (mal.length ? ': ' + mal.join(', ') : ''));
-  await x.c.close();
-}
-
-async function sinLinks(b, url) {
-  const x = await abrir(b, url, { planilla: planilla(false) });
-  await comprar(x, 'general', 1);
-  ver(!await x.p.isVisible('#irMP') && await x.p.isVisible('#copiar'), 'sin link de Mercado Pago: ofrece solo la transferencia');
-  await x.c.close();
-}
-
-async function planillaReal(b, url, capturas) {
-  const x = await abrir(b, url, {}), lista = [];
-  for (const t of Object.keys(CLAVES)) {
-    await comprar(x, t, t === 'acampe' ? 2 : 1);
-    lista.push('  ' + t + ' ' + PRECIOS[t] + ' -> ' + await x.p.getAttribute('#irMP', 'href'));
-    if (capturas && t === 'acampe') { await x.p.waitForTimeout(1200); await x.p.locator('#reserva').screenshot({ path: path.join(capturas, 'pago.png') }); }
-  }
-  ver(!x.errores.length, 'planilla real' + (x.errores.length ? ': ' + x.errores.join(', ') : '') + '. Links de hoy:\n' + lista.join('\n'));
   await x.c.close();
 }
 
@@ -136,8 +117,7 @@ async function planillaReal(b, url, capturas) {
   const b = await chromium.launch();
   try {
     await Promise.all(TAMANOS.map(function (t) { return diseno(b, url, capturas, t); }));
-    await Promise.all(Object.keys(CLAVES).flatMap(function (t) { return [compra(b, url, t, 1), compra(b, url, t, 2)]; }));
-    await Promise.all([sinLinks(b, url), planillaReal(b, url, capturas)]);
+    await Promise.all(Object.keys(LINKS).flatMap(function (t) { return [compra(b, url, capturas, t, 1), compra(b, url, capturas, t, 2)]; }));
   } catch (e) { ver(false, e.message); }
   await b.close();
   if (servidor) servidor.close();

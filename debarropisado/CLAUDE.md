@@ -26,20 +26,31 @@ Página de venta de entradas del festival del 6 y 7 de marzo de 2027 en Las Tier
 
 Hay un solo precio, el de la primera preventa (definido por Maxi el 25/12/2026): General $80.000, con acampe $100.000, menores de 12 $50.000. No tiene fecha de cierre ni precio siguiente definidos. Se reemplazó la escalera de enero, febrero y marzo: no volver a mostrar precios tachados, ahorro ni aumentos futuros.
 
-Los montos están en `PRECIOS`, dentro de `index.html`. Alias, titular, WhatsApp y links (`LinkMP_General`, `LinkMP_ConAcampe`, `LinkMP_Menor`) salen de la pestaña `Sheet1` de la planilla de parámetros (`PARAMS_URL`): se cambian ahí y la página los toma sin volver a publicar. Cada link cobra un monto fijo: precio y link se cambian juntos.
+Los montos (`PRECIOS`) y el alias, titular, WhatsApp y links de Mercado Pago (`CONFIG`) están al final de `index.html`. Cambiarlos requiere publicar. Cada link cobra un monto fijo: precio y link se cambian juntos. El script del email usa otra copia, en la pestaña `Sheet1` de la planilla (`Alias`, `Titular`, `WhatsApp`, `LinkMP_*`): **hay que cambiar los dos lados**.
+
+La página no lee la planilla. Antes la leía y por eso estaba compartida con cualquiera que tuviera el link, con lo que los datos de los compradores quedaban a la vista. La planilla va restringida a los organizadores: no volver a leerla desde la página.
 
 **Circuito:** la persona completa el formulario, los datos quedan en la pestaña `Reservas`, aparece el paso de pago (Mercado Pago o transferencia) y después el botón que manda el comprobante a Maxi por WhatsApp. El formulario va primero para no perder los datos de quien paga. La página no puede saber si alguien pagó. Como el link cobra una sola entrada, con más de una se avisa que hay que repetir el pago o transferir el total. El email automático lo manda `Reservas.gs`.
 
-**Pestaña `Reservas`** (el orden de columnas importa, el script agrega filas por posición; las columnas nuevas van al final):
+**Pestaña `Reservas`:** una fila por compra, con la fecha y hora de cada paso. Es el registro del proceso: las compras se cancelan, no se borran. El script busca las columnas por su título, así que se pueden mover pero no renombrar.
 
-`Fecha, Nombre, Apellido, Email, Telefono, TipoEntrada, Cantidad, Estado, Valor, Total, AvisoEmail`
+| Columna | Qué guarda | Quién la llena |
+|---|---|---|
+| `Fecha` a `Telefono` | Cuándo completó el formulario y sus datos | Script |
+| `TipoEntrada`, `Cantidad`, `Valor`, `Total` | La página manda `General ($80.000)` y el script lo separa. `Valor` y `Total` son números | Script |
+| `Estado` | Lista: `Pendiente de pago`, `Pagado`, `Cancelado` | Maxi |
+| `AvisoEmail` | `Enviado` o el error. Si falta permiso, ejecutar `probarEmail` con la cuenta que implementó el script | Script |
+| `Codigo` | `DP-` y 5 caracteres. Lo genera la página y va en el WhatsApp y el email | Script |
+| `MedioPago`, `FechaPago` | Último botón de pago que tocó. No prueba que haya pagado | Script |
+| `FechaComprobante` | Cuándo tocó "Mandar comprobante" | Script |
+| `FechaConfirmacion`, `FechaCancelacion` | Cuándo se cambió el `Estado`. Si vuelve a pendiente, se vacían | Script (`onEdit`) |
+| `Notas` | Libre | Maxi |
 
-- La página manda el tipo con el precio, `General ($80.000)`, y el script lo separa: `TipoEntrada` queda en `General`, `Valor` es el precio de una entrada y `Total` es valor por cantidad, los dos como número para poder sumar.
-- `Estado` entra como `Pendiente de pago`. Maxi lo pasa a mano a `Pagado`, escrito siempre igual, porque los totales se calculan con ese texto: `=SUMIF(Reservas!H:H,"Pagado",Reservas!J:J)`.
+Cada fecha es la última. El detalle de las correcciones queda en el historial de versiones de Google Sheets. `onEdit` solo se dispara con ediciones a mano, no con cambios hechos por API.
 
-- `AvisoEmail` dice `Enviado` o el error. Si falta el permiso de envío, se arregla ejecutando `probarEmail` desde el editor con la cuenta que implementó el script. Está vacío en las filas anteriores al 26/12/2026.
+Total cobrado: `=SUMIF(Reservas!H:H,"Pagado",Reservas!J:J)`.
 
-**Actualizar el script:** pegar `Reservas.gs` en Apps Script y después Implementar → Gestionar implementaciones → editar → Nueva versión, que conserva la URL. Puede tardar cerca de un minuto en activarse. Para saber qué versión responde sin crear filas ni mandar emails, mandar un POST con el cuerpo `null` a `RESERVAS_URL`: el error dice en qué línea falló y se compara con el archivo.
+**Actualizar el script:** pegar `Reservas.gs` en Apps Script y después Implementar → Gestionar implementaciones → editar → Nueva versión, que conserva la URL. Puede tardar cerca de un minuto en activarse. Para saber qué versión responde sin crear filas ni mandar emails, abrir `RESERVAS_URL` en el navegador: la versión del 26/12/2026 en adelante responde `{"ok":false}`; las anteriores, que falta `doGet`.
 
 ## Probar
 
@@ -49,7 +60,7 @@ node herramientas/probar.js https://hayminga.org/debarropisado/   # publicada
 node herramientas/probar.js local /tmp/capturas                   # además guarda capturas
 ```
 
-Revisa el diseño en 5 tamaños, los precios, el formulario, los links y el paso de pago. Intercepta los envíos, así que no escribe reservas ni abre pagos. **No probar el formulario a mano en la página publicada: escribe una fila real.** Si cambian los precios, hay que actualizar también `PRECIOS` en `probar.js`.
+Revisa el diseño en 5 tamaños, los precios, el formulario, los links y el paso de pago. Intercepta los envíos, así que no escribe reservas ni abre pagos. **No probar el formulario a mano en la página publicada: escribe una fila real.** Si cambian los precios, hay que actualizar también los datos de `probar.js`.
 
 ## Imágenes
 

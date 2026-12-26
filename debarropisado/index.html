@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://hayminga.org/debarropisado/">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#3a2017">
-<!-- Precios, alias, WhatsApp y links de Mercado Pago: se editan en la hoja "Festival DeBarro Pisado - Parámetros" (los montos que se muestran están en PRECIOS, en este archivo, y tienen que coincidir con lo que cobran los links). -->
+<!-- Precios, alias, WhatsApp y links de Mercado Pago: están en CONFIG y PRECIOS, al final de este archivo. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&display=swap" rel="stylesheet">
@@ -332,7 +332,7 @@ footer a{display:inline-block;padding:5px 0}
         <p id="avisoCantidad"></p>
         <a class="btn" id="irMP" href="#" target="_blank" rel="noopener">Pagar con Mercado Pago</a>
       </div>
-      <div class="alias"><span id="tituloAlias"></span> <strong id="aliasPago">Te lo pasamos por WhatsApp</strong><span id="titularPago"></span><br><button type="button" id="copiar" hidden>Copiar alias</button></div>
+      <div class="alias"><span id="tituloAlias"></span> <strong id="aliasPago"></strong><span id="titularPago"></span><br><button type="button" id="copiar">Copiar alias</button></div>
       <h3>Cuando hayas pagado</h3>
       <p>Para validar tu pago, mandanos el comprobante por WhatsApp. El mensaje ya está escrito, solo falta que adjuntes el comprobante.</p>
       <a class="btn" id="mandarComprobante" href="#reserva" target="_blank" rel="noopener">Mandar comprobante</a>
@@ -386,16 +386,34 @@ footer a{display:inline-block;padding:5px 0}
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var CONFIG = { whatsapp: '', alias: '', titular: '', mp: {} };
-  // Los links de Mercado Pago tienen monto fijo: si cambia un precio, hay que cambiar también su link en la planilla.
+  // El email automático usa otra copia de estos datos, en la pestaña Sheet1 de la planilla: si cambia algo, cambiarlo en los dos lados.
+  // Cada link de Mercado Pago cobra un monto fijo, que tiene que ser el mismo de PRECIOS. Un link vacío ('') deja solo la transferencia.
+  var CONFIG = {
+    alias: 'casaencuentro2024',
+    titular: 'Maximiliano Masciotra',
+    whatsapp: '5491135812983',
+    mp: { general: 'https://mpago.la/1bhNnjv', acampe: 'https://mpago.la/17BnWHW', menor: 'https://mpago.la/14RHyJ8' }
+  };
   var PRECIOS = { general: 80000, acampe: 100000, menor: 50000 };
   var NOMBRES = { general: 'General', acampe: 'Con acampe', menor: 'Menor de 12' };
-  var CLAVES_MP = { general: 'LinkMP_General', acampe: 'LinkMP_ConAcampe', menor: 'LinkMP_Menor' };
   function pesos(n) { return '$' + n.toLocaleString('es-AR'); }
   function etiqueta(tipo) { return NOMBRES[tipo] + ' (' + pesos(PRECIOS[tipo]) + ')'; }
   // Registra cada reserva en la pestaña "Reservas" (ver apps-script/Reservas.gs).
   var RESERVAS_URL = 'https://script.google.com/macros/s/AKfycbzK59viz-8po2BdIEqoUOC_6cEWTOa1HBiHovw2YncS4NT8P5iPwF-cR2MuAEhA8ujp4w/exec';
-  var PARAMS_URL = 'https://docs.google.com/spreadsheets/d/1WPB7344tRYLT2XZ4VZ1Ow08n4ZtVfBrC3Sshfu9pNYU/gviz/tq?tqx=out:json&sheet=Sheet1&headers=1';
+
+  var codigo = '';
+  function nuevoCodigo() {
+    var letras = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', azar = crypto.getRandomValues(new Uint32Array(5));
+    return 'DP-' + Array.from(azar, function (x) { return letras[x % letras.length]; }).join('');
+  }
+  // Anota en la fila de la compra cuándo tocó cada botón. Va por GET: por POST, el script agregaría otra fila.
+  function anotar(accion, medio) {
+    fetch(RESERVAS_URL + '?accion=' + accion + '&codigo=' + codigo + (medio ? '&medio=' + medio : ''), { mode: 'no-cors', keepalive: true })
+      .catch(function (err) { console.warn('No se pudo registrar la acción.', err); });
+  }
+  $('irMP').addEventListener('click', function () { anotar('pago', 'mp'); });
+  $('copiar').addEventListener('click', function () { anotar('pago', 'transferencia'); });
+  $('mandarComprobante').addEventListener('click', function () { anotar('comprobante'); });
 
   for (var n = 0; n < 7; n++) {
     var capa = document.createElement('i');
@@ -403,26 +421,18 @@ footer a{display:inline-block;padding:5px 0}
     $('capas').appendChild(capa);
   }
 
-  fetch(PARAMS_URL).then(function (r) { return r.text(); }).then(function (t) {
-    var filas = JSON.parse(t.substring(t.indexOf('(') + 1, t.lastIndexOf(')'))).table.rows || [];
-    filas.forEach(function (f) {
-      if (!f.c || !f.c[0] || !f.c[1] || f.c[1].v == null) return;
-      var clave = String(f.c[0].v).trim(), valor = String(f.c[1].v).trim();
-      if (!valor) return;
-      if (clave === 'Alias') CONFIG.alias = valor;
-      if (clave === 'Titular') CONFIG.titular = valor;
-      if (clave === 'WhatsApp') CONFIG.whatsapp = valor.replace(/\D/g, '');
-      if (/^LinkMP_/.test(clave) && /^https:\/\//.test(valor)) CONFIG.mp[clave] = valor;
-    });
-    if (CONFIG.alias) { $('aliasPago').textContent = CONFIG.alias; $('copiar').hidden = false; }
-    if (CONFIG.titular) $('titularPago').textContent = 'A nombre de ' + CONFIG.titular;
-    if (CONFIG.whatsapp) document.querySelectorAll('.waLink').forEach(function (a) {
-      a.href = 'https://wa.me/' + CONFIG.whatsapp; a.target = '_blank'; a.rel = 'noopener';
-    });
-  }).catch(function (e) { console.warn('No se pudo cargar la hoja de parámetros.', e); });
+  $('aliasPago').textContent = CONFIG.alias;
+  $('titularPago').textContent = 'A nombre de ' + CONFIG.titular;
+  document.querySelectorAll('.waLink').forEach(function (a) {
+    a.href = 'https://wa.me/' + CONFIG.whatsapp; a.target = '_blank'; a.rel = 'noopener';
+  });
 
   $('copiar').addEventListener('click', function () {
-    navigator.clipboard.writeText(CONFIG.alias).then(function () { $('copiar').textContent = 'Alias copiado'; });
+    // Algunos navegadores, como el de Instagram, no dejan copiar: se deja el alias seleccionado.
+    Promise.resolve().then(function () { return navigator.clipboard.writeText(CONFIG.alias); }).then(function () { $('copiar').textContent = 'Alias copiado'; }, function () {
+      getSelection().selectAllChildren($('aliasPago'));
+      $('copiar').textContent = 'Copialo a mano: ya está seleccionado';
+    });
   });
 
   document.querySelectorAll('[data-precio]').forEach(function (n) { n.textContent = pesos(PRECIOS[n.dataset.precio]); });
@@ -457,21 +467,22 @@ footer a{display:inline-block;padding:5px 0}
   $('formReserva').addEventListener('submit', function (e) {
     e.preventDefault();
     var d = {}; ['nombre', 'apellido', 'email', 'telefono', 'tipo', 'cantidad'].forEach(function (k) { d[k] = $('r_' + k).value.trim(); });
-    var cantidad = Number(d.cantidad), link = CONFIG.mp[CLAVES_MP[d.tipo]];
+    var cantidad = Number(d.cantidad), link = CONFIG.mp[d.tipo];
+    codigo = d.codigo = nuevoCodigo();
     d.clave = d.tipo; d.tipo = etiqueta(d.tipo); d.total = calcularTotal();
     // text/plain evita el preflight CORS que Apps Script no responde.
     fetch(RESERVAS_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) })
       .catch(function (err) { console.warn('No se pudo registrar la compra.', err); });
     var detalle = d.cantidad + ' x ' + NOMBRES[d.clave] + ', total ' + d.total;
-    $('resumen').textContent = d.nombre + ', tu pedido: ' + detalle + '.';
+    $('resumen').textContent = d.nombre + ', tu pedido: ' + detalle + '. Código de compra: ' + codigo + '.';
     // El link cobra una sola entrada: con más de una hay que avisarlo antes de pagar.
     $('bloqueMP').hidden = !link;
     if (link) $('irMP').href = link;
     $('avisoCantidad').hidden = cantidad < 2;
     $('avisoCantidad').textContent = 'Mercado Pago cobra una entrada por vez (' + pesos(PRECIOS[d.clave]) + '). Para tus ' + cantidad + ' entradas, repetí el pago ' + cantidad + ' veces o hacé una sola transferencia.';
     $('tituloAlias').textContent = (link ? 'O transferí ' : 'Transferí ') + d.total + ' al alias';
-    var msj = 'Hola, soy ' + d.nombre + ' ' + d.apellido + '. Quería confirmar que haya llegado mi pago del Festival DeBarro Pisado (' + detalle + '). Te mando el comprobante.';
-    $('mandarComprobante').href = CONFIG.whatsapp ? 'https://wa.me/' + CONFIG.whatsapp + '?text=' + encodeURIComponent(msj) : 'https://www.instagram.com/debarropisado/';
+    var msj = 'Hola, soy ' + d.nombre + ' ' + d.apellido + '. Quería confirmar que haya llegado mi pago del Festival DeBarro Pisado (' + detalle + '). Código de compra: ' + codigo + '. Te mando el comprobante.';
+    $('mandarComprobante').href = 'https://wa.me/' + CONFIG.whatsapp + '?text=' + encodeURIComponent(msj);
     $('formReserva').hidden = true; $('pago').hidden = false;
     $('pago').focus({ preventScroll: true });
     $(innerWidth > 860 ? 'reserva' : 'pago').scrollIntoView();
