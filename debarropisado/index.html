@@ -401,14 +401,16 @@ footer a{display:inline-block;padding:5px 0}
   // Registra cada reserva en la pestaña "Reservas" (ver apps-script/Reservas.gs).
   var RESERVAS_URL = 'https://script.google.com/macros/s/AKfycbzK59viz-8po2BdIEqoUOC_6cEWTOa1HBiHovw2YncS4NT8P5iPwF-cR2MuAEhA8ujp4w/exec';
 
-  var codigo = '';
+  var codigo = '', guardado = Promise.resolve();
   function nuevoCodigo() {
     var letras = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', azar = crypto.getRandomValues(new Uint32Array(5));
     return 'DP-' + Array.from(azar, function (x) { return letras[x % letras.length]; }).join('');
   }
   // Anota en la fila de la compra cuándo tocó cada botón. Va por GET: por POST, el script agregaría otra fila.
+  // Espera a que la compra esté guardada: si no, el script no encuentra la fila.
   function anotar(accion, medio) {
-    fetch(RESERVAS_URL + '?accion=' + accion + '&codigo=' + codigo + (medio ? '&medio=' + medio : ''), { mode: 'no-cors', keepalive: true })
+    var url = RESERVAS_URL + '?accion=' + accion + '&codigo=' + codigo + (medio ? '&medio=' + medio : '');
+    guardado.then(function () { return fetch(url, { mode: 'no-cors', keepalive: true }); })
       .catch(function (err) { console.warn('No se pudo registrar la acción.', err); });
   }
   $('irMP').addEventListener('click', function () { anotar('pago', 'mp'); });
@@ -471,7 +473,7 @@ footer a{display:inline-block;padding:5px 0}
     codigo = d.codigo = nuevoCodigo();
     d.clave = d.tipo; d.tipo = etiqueta(d.tipo); d.total = calcularTotal();
     // text/plain evita el preflight CORS que Apps Script no responde.
-    fetch(RESERVAS_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) })
+    guardado = fetch(RESERVAS_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) })
       .catch(function (err) { console.warn('No se pudo registrar la compra.', err); });
     var detalle = d.cantidad + ' x ' + NOMBRES[d.clave] + ', total ' + d.total;
     $('resumen').textContent = d.nombre + ', tu pedido: ' + detalle + '. Código de compra: ' + codigo + '.';
