@@ -18,25 +18,17 @@ Página de venta de entradas del festival del 6 y 7 de marzo de 2027 en Las Tier
 
 - Mostrar capturas antes de publicar. Se publica llevando el cambio a `main`, solo con el OK del mantenedor cada vez.
 - No inventar datos: artistas, instructores, horarios, servicios del predio, política de lluvia. Si falta, se pregunta. Nada de fotos de stock.
-- **Tono de festival, no de capacitación.** Primero lo que se vive (música, fogón, feria), después los talleres. Una versión anterior abría con "aprender a construir" y dedicaba tres pantallas de celular a las técnicas: el organizador la leyó como un curso.
-- Pedidos del organizador: "Primera edición" chico arriba del título; estacionamiento gratis bien visible; compra directa, sin hablar de reservas; `Organizan` al pie con las tres cuentas. Sin cantidad de seguidores, sin "cupos limitados", sin párrafo largo en la portada, sin logo de debarro.com.
+- **Tono de festival, no de capacitación.** La noche de música y fogón va antes que el detalle de los talleres. La lista de actividades de colores sigue el orden que pidió Maxi, con Talleres primero. Una versión anterior abría con "aprender a construir" y dedicaba tres pantallas de celular a las técnicas: el organizador la leyó como un curso.
+- Pedidos del organizador: "Primera edición" chico arriba del título; estacionamiento gratis bien visible; compra directa, sin hablar de reservas; los botones dicen "Quiero mi entrada"; sin precio en la portada; `Organizan` al pie con las tres cuentas. Sin cantidad de seguidores, sin "cupos limitados", sin párrafo largo en la portada, sin logo de debarro.com.
 - Sin emojis. Botones terracota `#c8432b` con texto blanco (contraste 4,9:1); el naranja queda para la franja de la oferta.
 
 ## Precios y pagos
 
-Los precios y las fechas de cambio están en `ETAPAS`, dentro de `index.html`. Cambian solos según la fecha:
+Hay un solo precio, el de la primera preventa (definido por Maxi el 25/12/2026): General $80.000, con acampe $100.000, menores de 12 $50.000. No tiene fecha de cierre ni precio siguiente definidos. Se reemplazó la escalera de enero, febrero y marzo: no volver a mostrar precios tachados, ahorro ni aumentos futuros.
 
-| Etapa | General | Con acampe | Menor de 12 | Links en la planilla |
-|---|---|---|---|---|
-| Hasta el 31 de enero | $70.000 | $90.000 | $45.000 | `LinkMP_*_Enero` |
-| Febrero | $80.000 | $100.000 | $50.000 | `LinkMP_*` (sin sufijo) |
-| Marzo | $90.000 | $110.000 | $55.000 | `LinkMP_*_Marzo` |
+Los montos están en `PRECIOS`, dentro de `index.html`. Alias, titular, WhatsApp y links (`LinkMP_General`, `LinkMP_ConAcampe`, `LinkMP_Menor`) salen de la pestaña `Sheet1` de la planilla de parámetros (`PARAMS_URL`): se cambian ahí y la página los toma sin volver a publicar. Cada link cobra un monto fijo: precio y link se cambian juntos.
 
-`*` es `General`, `ConAcampe` o `Menor`. Alias, titular, WhatsApp y links salen de la pestaña `Sheet1` de la planilla de parámetros (`PARAMS_URL` en `index.html`): se cambian ahí y la página los toma sin volver a publicar.
-
-Cada link de Mercado Pago cobra un monto fijo, por eso cada etapa necesita los suyos. Si faltan los de enero, se usan los de febrero, cada botón dice cuánto cobra y un aviso aclara que el precio de enero es por transferencia. Si faltan los de marzo, el botón lleva al formulario de transferencia.
-
-Se eligió una sola franja de "compra anticipada" en vez de una escalera con los tres precios: con las tres tarjetas de entradas al lado, era demasiado.
+**Circuito:** la persona completa el formulario, los datos quedan en la pestaña `Reservas`, aparece el paso de pago (Mercado Pago o transferencia) y después el botón que manda el comprobante a Maxi por WhatsApp. El formulario va primero para no perder los datos de quien paga. La página no puede saber si alguien pagó. Como el link cobra una sola entrada, con más de una se avisa que hay que repetir el pago o transferir el total. El email automático lo manda `Reservas.gs` y solo funciona una vez implementado a mano.
 
 ## Probar
 
@@ -46,7 +38,7 @@ node herramientas/probar.js https://hayminga.org/debarropisado/   # publicada
 node herramientas/probar.js local /tmp/capturas                   # además guarda capturas
 ```
 
-Revisa el diseño en 5 tamaños, los precios a cada lado de los cambios de fecha, los links y el formulario. Intercepta los envíos, así que no escribe reservas ni abre pagos. **No probar el formulario a mano en la página publicada: escribe una fila real.** Si cambian los precios, hay que actualizar también `ETAPAS` en `probar.js`.
+Revisa el diseño en 5 tamaños, los precios, el formulario, los links y el paso de pago. Intercepta los envíos, así que no escribe reservas ni abre pagos. **No probar el formulario a mano en la página publicada: escribe una fila real.** Si cambian los precios, hay que actualizar también `PRECIOS` en `probar.js`.
 
 ## Imágenes
 

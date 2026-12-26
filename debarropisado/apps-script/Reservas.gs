@@ -6,39 +6,73 @@
 // tomen efecto hay que pegarlos en el editor de Apps Script y volver a
 // implementar (ver instrucciones al final de este comentario).
 //
-// Qué hace: recibe por POST los datos del formulario de reserva (nombre,
-// apellido, email, teléfono, tipo de entrada, cantidad) y agrega una fila
-// a "Reservas", con fecha y Estado="Pendiente de pago". No valida ni
-// confirma pagos — eso lo sigue haciendo Maxi a mano mirando esta planilla.
+// Qué hace: recibe por POST los datos del formulario (nombre, apellido, email,
+// teléfono, tipo de entrada, cantidad), agrega una fila a "Reservas" con
+// Estado="Pendiente de pago" y le manda a la persona un email con el link de
+// pago, el alias y el WhatsApp para enviar el comprobante. No valida ni
+// confirma pagos: eso lo hace Maxi a mano mirando esta planilla.
+// El link, el alias y el WhatsApp se leen de la pestaña "Sheet1".
+
+var CLAVES_MP = { general: 'LinkMP_General', acampe: 'LinkMP_ConAcampe', menor: 'LinkMP_Menor' };
 
 function doPost(e) {
   var datos = JSON.parse(e.postData.contents);
-  var hoja = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Reservas');
-  hoja.appendRow([
+  var libro = SpreadsheetApp.getActiveSpreadsheet();
+  libro.getSheetByName('Reservas').appendRow([
     new Date(),
-    datos.nombre || '',
-    datos.apellido || '',
-    datos.email || '',
-    datos.telefono || '',
-    datos.tipo || '',
-    datos.cantidad || '',
+    texto(datos.nombre),
+    texto(datos.apellido),
+    texto(datos.email),
+    texto(datos.telefono),
+    texto(datos.tipo),
+    Number(datos.cantidad) || 1,
     'Pendiente de pago',
   ]);
+  // Si el email falla (dirección mal escrita, cuota diaria), la fila ya quedó guardada.
+  try { mandarEmail(libro, datos); } catch (err) { console.error(err); }
   return ContentService.createTextOutput(JSON.stringify({ ok: true }))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-// ====================== CÓMO DEPLOYAR (una sola vez) ======================
-// 1. Abrir la hoja "Festival DeBarro Pisado - Parámetros" en Google Sheets.
-// 2. Extensiones → Apps Script.
-// 3. Pegar este código en Code.gs del proyecto (reemplazando lo que haya).
-// 4. Implementar → Nueva implementación → tipo "Aplicación web".
-//    - Ejecutar como: Yo (tu cuenta).
-//    - Quién tiene acceso: Cualquier usuario.
-// 5. Autorizar permisos cuando lo pida.
-// 6. Copiar la URL de la aplicación web que te da (termina en /exec) y
-//    pasarla para cargarla en APPS_SCRIPT_RESERVAS_URL de debarropisado/index.html.
+// Evita que la planilla lea como fórmula algo que empieza con = + - @ (por ejemplo, +54 11...).
+function texto(v) {
+  v = String(v || '').trim().slice(0, 120);
+  return /^[=+\-@]/.test(v) ? "'" + v : v;
+}
+
+function mandarEmail(libro, datos) {
+  var email = String(datos.email || '').trim();
+  if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)) return;
+  var p = {};
+  libro.getSheetByName('Sheet1').getDataRange().getValues().forEach(function (f) { p[String(f[0]).trim()] = String(f[1]).trim(); });
+  var nombre = String(datos.nombre || '').trim().slice(0, 60);
+  var completo = (nombre + ' ' + String(datos.apellido || '').trim().slice(0, 60)).trim();
+  var cantidad = Number(datos.cantidad) || 1;
+  var link = p[CLAVES_MP[datos.clave]];
+  var pedido = cantidad + ' x ' + String(datos.tipo || '').slice(0, 60);
+  var mensaje = 'Hola, soy ' + completo + '. Quería confirmar que haya llegado mi pago del Festival DeBarro Pisado (' + pedido + '). Te mando el comprobante.';
+  var lineas = ['Hola ' + nombre + ',', '', 'Recibimos tus datos para el Festival DeBarro Pisado, 6 y 7 de marzo en Las Tierras de Avalon, Canning.', '',
+    'Tu pedido: ' + pedido + (datos.total ? '. Total: ' + String(datos.total).slice(0, 20) : ''), '', 'Si todavía no pagaste:'];
+  if (link) lineas.push('- Mercado Pago: ' + link + (cantidad > 1 ? ' (cobra una entrada por vez, repetí el pago ' + cantidad + ' veces)' : ''));
+  lineas.push('- Transferencia al alias ' + p.Alias + ', a nombre de ' + p.Titular, '',
+    'Para validar tu pago, mandanos el comprobante por WhatsApp:',
+    'https://wa.me/' + p.WhatsApp.replace(/\D/g, '') + '?text=' + encodeURIComponent(mensaje), '',
+    'Te confirmamos tu lugar en menos de 48 horas.', '', 'Festival DeBarro Pisado', 'https://hayminga.org/debarropisado/');
+  MailApp.sendEmail({ to: email, subject: 'Tu entrada para el Festival DeBarro Pisado', body: lineas.join('\n'), name: 'Festival DeBarro Pisado' });
+}
+
+// Para autorizar el envío de emails: elegir esta función en el editor y tocar
+// Ejecutar. Te manda un email de prueba a vos, sin agregar filas.
+function probarEmail() {
+  mandarEmail(SpreadsheetApp.getActiveSpreadsheet(), { nombre: 'Prueba', apellido: 'Festival', email: Session.getEffectiveUser().getEmail(), clave: 'general', tipo: 'General ($80.000)', cantidad: 1, total: '$80.000' });
+}
+
+// ====================== CÓMO ACTUALIZAR ======================
+// 1. Abrir la hoja "Festival DeBarro Pisado - Parámetros" → Extensiones → Apps Script.
+// 2. Reemplazar el código por este y guardar.
+// 3. Elegir la función probarEmail, tocar Ejecutar y autorizar los permisos.
+// 4. Implementar → Gestionar implementaciones → editar (lápiz) → Versión:
+//    Nueva versión → Implementar. Así se conserva la misma URL. Con "Nueva
+//    implementación" la URL cambia y hay que actualizar RESERVAS_URL en index.html.
 //
-// Si después se edita este código, hay que repetir el paso 4 como
-// "Nueva implementación" (o gestionar implementaciones → editar) para que
-// el cambio se refleje — no alcanza con guardar.
+// Aplicación web: ejecutar como "Yo", acceso "Cualquier usuario".
