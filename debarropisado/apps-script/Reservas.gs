@@ -20,8 +20,12 @@ function doPost(e) {
   var libro = SpreadsheetApp.getActiveSpreadsheet();
   var entrada = separarPrecio(datos.tipo);
   var cantidad = Math.max(1, Math.floor(Number(datos.cantidad)) || 1);
-  // Columnas: Fecha, Nombre, Apellido, Email, Telefono, TipoEntrada, Cantidad, Estado, Valor, Total.
-  libro.getSheetByName('Reservas').appendRow([
+  // Columnas: Fecha, Nombre, Apellido, Email, Telefono, TipoEntrada, Cantidad, Estado, Valor, Total, AvisoEmail.
+  var hoja = libro.getSheetByName('Reservas');
+  // El turno evita que dos compras simultáneas anoten el aviso en la fila de la otra.
+  var turno = LockService.getScriptLock();
+  turno.tryLock(10000);
+  hoja.appendRow([
     new Date(),
     texto(datos.nombre),
     texto(datos.apellido),
@@ -33,8 +37,12 @@ function doPost(e) {
     entrada.valor,
     entrada.valor === '' ? '' : entrada.valor * cantidad,
   ]);
-  // Si el email falla (dirección mal escrita, cuota diaria), la fila ya quedó guardada.
-  try { mandarEmail(libro, datos); } catch (err) { console.error(err); }
+  var fila = hoja.getLastRow();
+  // Si el email falla (falta de permiso, cuota diaria), la fila ya quedó guardada y el motivo se anota en AvisoEmail.
+  var aviso;
+  try { mandarEmail(libro, datos); aviso = 'Enviado'; } catch (err) { aviso = 'Error: ' + err.message; }
+  hoja.getRange(fila, 11).setValue(aviso);
+  turno.releaseLock();
   return ContentService.createTextOutput(JSON.stringify({ ok: true }))
     .setMimeType(ContentService.MimeType.JSON);
 }
@@ -53,7 +61,7 @@ function texto(v) {
 
 function mandarEmail(libro, datos) {
   var email = String(datos.email || '').trim();
-  if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)) return;
+  if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)) throw new Error('dirección de email inválida');
   var p = {};
   libro.getSheetByName('Sheet1').getDataRange().getValues().forEach(function (f) { p[String(f[0]).trim()] = String(f[1]).trim(); });
   var nombre = String(datos.nombre || '').trim().slice(0, 60);
@@ -73,9 +81,12 @@ function mandarEmail(libro, datos) {
 }
 
 // Para autorizar el envío de emails: elegir esta función en el editor y tocar
-// Ejecutar. Te manda un email de prueba a vos, sin agregar filas.
+// Ejecutar. Te manda un email de prueba a vos, sin agregar filas. El registro de
+// ejecución dice a qué dirección salió, o el error.
 function probarEmail() {
-  mandarEmail(SpreadsheetApp.getActiveSpreadsheet(), { nombre: 'Prueba', apellido: 'Festival', email: Session.getEffectiveUser().getEmail(), clave: 'general', tipo: 'General ($80.000)', cantidad: 1, total: '$80.000' });
+  var para = Session.getEffectiveUser().getEmail();
+  mandarEmail(SpreadsheetApp.getActiveSpreadsheet(), { nombre: 'Prueba', apellido: 'Festival', email: para, clave: 'general', tipo: 'General ($80.000)', cantidad: 1, total: '$80.000' });
+  console.log('Email enviado a ' + para + '. Hoy se pueden mandar ' + MailApp.getRemainingDailyQuota() + ' más.');
 }
 
 // ====================== CÓMO ACTUALIZAR ======================

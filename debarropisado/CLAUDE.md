@@ -32,10 +32,12 @@ Los montos están en `PRECIOS`, dentro de `index.html`. Alias, titular, WhatsApp
 
 **Pestaña `Reservas`** (el orden de columnas importa, el script agrega filas por posición; las columnas nuevas van al final):
 
-`Fecha, Nombre, Apellido, Email, Telefono, TipoEntrada, Cantidad, Estado, Valor, Total`
+`Fecha, Nombre, Apellido, Email, Telefono, TipoEntrada, Cantidad, Estado, Valor, Total, AvisoEmail`
 
 - La página manda el tipo con el precio, `General ($80.000)`, y el script lo separa: `TipoEntrada` queda en `General`, `Valor` es el precio de una entrada y `Total` es valor por cantidad, los dos como número para poder sumar.
 - `Estado` entra como `Pendiente de pago`. Maxi lo pasa a mano a `Pagado`, escrito siempre igual, porque los totales se calculan con ese texto: `=SUMIF(Reservas!H:H,"Pagado",Reservas!J:J)`.
+
+- `AvisoEmail` dice `Enviado` o el error. Si falta el permiso de envío, se arregla ejecutando `probarEmail` desde el editor con la cuenta que implementó el script. Está vacío en las filas anteriores al 26/12/2026.
 
 **Actualizar el script:** pegar `Reservas.gs` en Apps Script y después Implementar → Gestionar implementaciones → editar → Nueva versión, que conserva la URL. Puede tardar cerca de un minuto en activarse. Para saber qué versión responde sin crear filas ni mandar emails, mandar un POST con el cuerpo `null` a `RESERVAS_URL`: el error dice en qué línea falló y se compara con el archivo.
 
