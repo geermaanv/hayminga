@@ -18,20 +18,31 @@ var CLAVES_MP = { general: 'LinkMP_General', acampe: 'LinkMP_ConAcampe', menor: 
 function doPost(e) {
   var datos = JSON.parse(e.postData.contents);
   var libro = SpreadsheetApp.getActiveSpreadsheet();
+  var entrada = separarPrecio(datos.tipo);
+  var cantidad = Math.max(1, Math.floor(Number(datos.cantidad)) || 1);
+  // Columnas: Fecha, Nombre, Apellido, Email, Telefono, TipoEntrada, Cantidad, Estado, Valor, Total.
   libro.getSheetByName('Reservas').appendRow([
     new Date(),
     texto(datos.nombre),
     texto(datos.apellido),
     texto(datos.email),
     texto(datos.telefono),
-    texto(datos.tipo),
-    Number(datos.cantidad) || 1,
+    texto(entrada.tipo),
+    cantidad,
     'Pendiente de pago',
+    entrada.valor,
+    entrada.valor === '' ? '' : entrada.valor * cantidad,
   ]);
   // Si el email falla (dirección mal escrita, cuota diaria), la fila ya quedó guardada.
   try { mandarEmail(libro, datos); } catch (err) { console.error(err); }
   return ContentService.createTextOutput(JSON.stringify({ ok: true }))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+// La página manda "General ($80.000)": devuelve el tipo "General" y el valor 80000 como número, para poder sumar.
+function separarPrecio(v) {
+  var m = /^(.*?)\s*\(\$([\d.]+)\)$/.exec(String(v || '').trim());
+  return m ? { tipo: m[1], valor: Number(m[2].replace(/\./g, '')) } : { tipo: v, valor: '' };
 }
 
 // Evita que la planilla lea como fórmula algo que empieza con = + - @ (por ejemplo, +54 11...).
