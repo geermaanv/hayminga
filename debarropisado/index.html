@@ -148,16 +148,11 @@ input,select{width:100%;min-height:52px;padding:0 14px;border:2px solid #b89a73;
 .total output{font:400 1.8rem var(--disp)}
 
 /* Lugar */
-.lugar{position:relative;background:#f4c98a url(assets/img/techo.webp) center bottom/max(100%,1300px) auto no-repeat;color:var(--choco-3)}
-.lugar .marco{min-height:680px;padding-block:clamp(48px,6vw,88px);display:flex;flex-direction:column;align-items:flex-start}
-.lugar h2{max-width:9em}
-.lugar .ficha{margin-top:auto;background:var(--choco-3);color:var(--hueso);padding:26px 28px;border-radius:12px;max-width:30em}
+.lugar{background:var(--choco-3);padding-block:clamp(56px,8vw,112px)}
+.lugar header{display:grid;grid-template-columns:1fr 1fr;gap:24px 72px;align-items:start}
 .lugar .ficha p+p{margin-top:12px}
 .lugar .ficha .btn{margin-top:20px}
-
-/* Galería */
-.galeria{background:var(--choco-3);padding-block:clamp(56px,8vw,112px)}
-.fotos{margin-top:clamp(28px,4vw,52px);display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:clamp(150px,19vw,270px);grid-auto-flow:dense;gap:14px}
+.fotos{margin-top:clamp(32px,4vw,56px);display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:clamp(150px,19vw,270px);grid-auto-flow:dense;gap:14px}
 .fotos a{overflow:hidden;border-radius:12px;background:var(--choco)}
 .fotos img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
 .fotos a:hover img{transform:scale(1.04)}
@@ -192,7 +187,7 @@ footer a{display:inline-block;padding:5px 0}
 @media (max-width:860px){
   .barra nav,.barra .btn{display:none}
   .barra .marco{height:56px}
-  .pie,.reserva,.dudas .marco,.pasala .marco{grid-template-columns:1fr}
+  .pie,.reserva,.lugar header,.dudas .marco,.pasala .marco{grid-template-columns:1fr}
   .titulo{width:100%;min-width:0}
   .muro .marco{justify-content:flex-start;padding-top:max(36px,6vh)}
   .titulo .av{width:100%}
@@ -226,7 +221,7 @@ footer a{display:inline-block;padding:5px 0}
 
 <div class="barra" id="barra"><div class="marco">
   <a href="#inicio" aria-label="Volver al inicio"><img src="assets/img/debarro.svg" alt="DeBarro Pisado" width="902" height="100"></a>
-  <nav aria-label="Secciones"><a href="#festival">El festival</a><a href="#programa">El programa</a><a href="#talleres">Talleres</a><a href="#lugar">El lugar</a><a href="#galeria">Fotos</a><a href="#preguntas">Preguntas</a></nav>
+  <nav aria-label="Secciones"><a href="#festival">El festival</a><a href="#programa">El programa</a><a href="#talleres">Talleres</a><a href="#lugar">El lugar</a><a href="#preguntas">Preguntas</a></nav>
   <a class="btn" href="#entradas">Quiero mi entrada</a>
 </div></div>
 
@@ -347,6 +342,7 @@ footer a{display:inline-block;padding:5px 0}
 </div></section>
 
 <section class="lugar" id="lugar"><div class="marco">
+  <header>
   <h2>Las Tierras de Avalon</h2>
   <div class="ficha">
     <p>Canning, Buenos Aires. Estacionamiento gratis para todas las entradas y lugar para acampar con la entrada Extendida.</p>
@@ -354,10 +350,7 @@ footer a{display:inline-block;padding:5px 0}
     <p>Antes del festival publicamos cómo llegar y qué traer.</p>
     <a class="btn btn--linea" href="https://maps.google.com/?q=Las+Tierras+de+Avalon+Canning" target="_blank" rel="noopener">Ver en Google Maps</a>
   </div>
-</div></section>
-
-<section class="galeria" id="galeria"><div class="marco">
-  <h2>Así es el lugar</h2>
+  </header>
   <div class="fotos" id="fotos">
     <a href="assets/fotos/casa.webp" class="g2"><img src="assets/fotos/casa-m.webp" alt="Casa de barro con techo vivo y puerta de madera" width="1100" height="1125" loading="lazy"></a>
     <a href="assets/fotos/laguna.webp" class="alta"><img src="assets/fotos/laguna-m.webp" alt="Muelle de madera sobre la laguna" width="640" height="1023" loading="lazy"></a>
