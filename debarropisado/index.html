@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://hayminga.org/debarropisado/">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#3a2017">
-<!-- Precios, alias, WhatsApp y links de Mercado Pago: están en CONFIG y PRECIOS, al final de este archivo. -->
+<!-- Precios, alias y WhatsApp: están en CONFIG y PRECIOS, al final de este archivo. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&display=swap" rel="stylesheet">
@@ -279,7 +279,7 @@ footer a{display:inline-block;padding:5px 0}
 <section class="entradas" id="entradas"><div class="marco">
   <header>
     <h2>Elegí tu entrada</h2>
-    <p>Las tres valen para todo el festival, el sábado 6 de marzo de 11 a 23 hs. Pagás con Mercado Pago o por transferencia.</p>
+    <p>Las tres valen para todo el festival, el sábado 6 de marzo de 11 a 23 hs. Se pagan por transferencia.</p>
   </header>
   <p class="oferta"><strong>Sacamos la primer pre-venta</strong> <span>para que ya puedas asegurarte tu lugar con descuento.</span></p>
   <div class="boletos">
@@ -291,13 +291,13 @@ footer a{display:inline-block;padding:5px 0}
     </div></article>
     <article class="boleto boleto--fuerte"><div class="foto" style="--f:url(assets/img/estufa.webp);--p:78% 82%"></div><div class="cuerpo">
       <h3><span>Pre-venta</span> Extendida con acampe</h3><div class="precio" data-precio="acampe"></div>
-      <p>Todo lo de la General y te quedás a dormir en el predio. Incluye desayuno, clase de yoga y vivencia en Avalon el domingo 7.</p>
+      <p>Todo lo de la General y te quedás a dormir en el predio. Incluye desayuno, clase de yoga y vivencia en Avalon el domingo 7, hasta el mediodía.</p>
       <p class="auto">Estacionamiento gratis</p>
       <button type="button" class="btn elegir" data-tipo="acampe" aria-label="Quiero mi entrada: Extendida con acampe">Quiero mi entrada</button>
     </div></article>
     <article class="boleto"><div class="foto" style="--f:url(assets/img/pintura.webp)"></div><div class="cuerpo">
       <h3><span>Pre-venta</span> Menores de 12</h3><div class="precio" data-precio="menor"></div>
-      <p>Todo el festival y el espacio para infancias, junto a una persona adulta responsable.</p>
+      <p>Todo el festival y el espacio para infancias, junto a una persona adulta responsable. Si se queda a acampar, paga lo mismo.</p>
       <p class="auto">Estacionamiento gratis</p>
       <button type="button" class="btn elegir" data-tipo="menor" aria-label="Quiero mi entrada: Menores de 12">Quiero mi entrada</button>
     </div></article>
@@ -307,7 +307,7 @@ footer a{display:inline-block;padding:5px 0}
       <h3>Tu entrada en tres pasos</h3>
       <ol class="pasos">
         <li>Completá tus datos.</li>
-        <li>Pagá con Mercado Pago o por transferencia.</li>
+        <li>Transferí el total desde tu banco o billetera.</li>
         <li>Mandanos el comprobante <a class="waLink" href="#reserva">por WhatsApp</a>. Te confirmamos tu lugar en menos de 48 horas.</li>
       </ol>
     </div>
@@ -324,11 +324,6 @@ footer a{display:inline-block;padding:5px 0}
     <div class="pago" id="pago" tabindex="-1" hidden>
       <h3>Ahora, el pago</h3>
       <p id="resumen"></p>
-      <p id="soloTransferencia">Por ahora, esta entrada se paga por transferencia.</p>
-      <div id="bloqueMP">
-        <p id="avisoCantidad"></p>
-        <a class="btn" id="irMP" href="#" target="_blank" rel="noopener">Pagar con Mercado Pago</a>
-      </div>
       <div class="alias"><span id="tituloAlias"></span> <strong id="aliasPago"></strong><span id="titularPago"></span><br><button type="button" id="copiar">Copiar alias</button></div>
       <h3>Cuando hayas pagado</h3>
       <p>Para validar tu pago, mandanos el comprobante por WhatsApp. El mensaje ya está escrito, solo falta que adjuntes el comprobante.</p>
@@ -352,9 +347,9 @@ footer a{display:inline-block;padding:5px 0}
   <h2>Antes de comprar</h2>
   <div>
     <details open><summary>¿Hace falta tener experiencia?</summary><p>No. Está pensado para todos los niveles, de quien nunca tocó el barro a quien ya construye.</p></details>
-    <details><summary>¿Cómo pago y cuándo se confirma mi lugar?</summary><p>Completás tus datos y pagás con Mercado Pago o por transferencia bancaria. Después nos mandás el comprobante por WhatsApp. No se acepta tarjeta de crédito ni efectivo. Lo revisamos a mano y te confirmamos por ahí mismo en menos de 48 horas.</p></details>
+    <details><summary>¿Cómo pago y cuándo se confirma mi lugar?</summary><p>Completás tus datos y transferís el total desde tu banco o billetera. Después nos mandás el comprobante por WhatsApp. No se acepta tarjeta de crédito ni efectivo. Lo revisamos a mano y te confirmamos por ahí mismo en menos de 48 horas.</p></details>
     <details><summary>¿Hay estacionamiento?</summary><p>Sí, y es gratis. Está incluido en todas las entradas.</p></details>
-    <details><summary>¿Se puede acampar?</summary><p>Sí, con la entrada Extendida con acampe. Incluye desayuno, clase de yoga y vivencia en Avalon el domingo 7. Antes del evento publicamos qué conviene llevar.</p></details>
+    <details><summary>¿Se puede acampar?</summary><p>Sí, con la entrada Extendida con acampe. Incluye desayuno, clase de yoga y vivencia en Avalon el domingo 7, hasta el mediodía. Los menores de 12 acampan con su entrada, sin pagar más. Antes del evento publicamos qué conviene llevar.</p></details>
     <details><summary>¿Puedo ir con chicos?</summary><p>Sí. Hay un espacio pensado para infancias durante el festival y una entrada para menores de 12.</p></details>
     <details><summary>¿La entrada incluye comida?</summary><p>No, la comida se compra aparte en los puestos de la feria. Antes del evento confirmamos si hay opciones vegetarianas, veganas o sin TACC.</p></details>
     <details><summary>¿Se suspende por lluvia?</summary><p>El festival está preparado para realizarse con lluvia. En caso de un pronóstico grave, avisaremos por WhatsApp y redes.</p></details>
@@ -384,12 +379,10 @@ footer a{display:inline-block;padding:5px 0}
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   // El email automático usa otra copia de estos datos, en la pestaña Sheet1 de la planilla: si cambia algo, cambiarlo en los dos lados.
-  // Cada link de Mercado Pago cobra un monto fijo, que tiene que ser el mismo de PRECIOS. Un link vacío ('') deja solo la transferencia.
   var CONFIG = {
     alias: 'festivaldebarro2027',
     titular: 'Maximiliano Masciotra',
-    whatsapp: '5491135812983',
-    mp: { general: 'https://mpago.la/1bhNnjv', acampe: '', menor: 'https://mpago.la/14RHyJ8' }
+    whatsapp: '5491135812983'
   };
   var PRECIOS = { general: 80000, acampe: 120000, menor: 50000 };
   var NOMBRES = { general: 'General', acampe: 'Extendida con acampe', menor: 'Menor de 12' };
@@ -410,7 +403,6 @@ footer a{display:inline-block;padding:5px 0}
     guardado.then(function () { return fetch(url, { mode: 'no-cors', keepalive: true }); })
       .catch(function (err) { console.warn('No se pudo registrar la acción.', err); });
   }
-  $('irMP').addEventListener('click', function () { anotar('pago', 'mp'); });
   $('copiar').addEventListener('click', function () { anotar('pago', 'transferencia'); });
   $('mandarComprobante').addEventListener('click', function () { anotar('comprobante'); });
 
@@ -466,7 +458,6 @@ footer a{display:inline-block;padding:5px 0}
   $('formReserva').addEventListener('submit', function (e) {
     e.preventDefault();
     var d = {}; ['nombre', 'apellido', 'email', 'telefono', 'tipo', 'cantidad'].forEach(function (k) { d[k] = $('r_' + k).value.trim(); });
-    var cantidad = Number(d.cantidad), link = CONFIG.mp[d.tipo];
     codigo = d.codigo = nuevoCodigo();
     d.clave = d.tipo; d.tipo = etiqueta(d.tipo); d.total = calcularTotal();
     // text/plain evita el preflight CORS que Apps Script no responde.
@@ -474,12 +465,7 @@ footer a{display:inline-block;padding:5px 0}
       .catch(function (err) { console.warn('No se pudo registrar la compra.', err); });
     var detalle = d.cantidad + ' x ' + NOMBRES[d.clave] + ', total ' + d.total;
     $('resumen').textContent = d.nombre + ', tu pedido: ' + detalle + '. Código de compra: ' + codigo + '.';
-    // El link cobra una sola entrada: con más de una hay que avisarlo antes de pagar.
-    $('bloqueMP').hidden = !link; $('soloTransferencia').hidden = !!link;
-    if (link) $('irMP').href = link;
-    $('avisoCantidad').hidden = cantidad < 2;
-    $('avisoCantidad').textContent = 'Mercado Pago cobra una entrada por vez (' + pesos(PRECIOS[d.clave]) + '). Para tus ' + cantidad + ' entradas, repetí el pago ' + cantidad + ' veces o hacé una sola transferencia.';
-    $('tituloAlias').textContent = (link ? 'O transferí ' : 'Transferí ') + d.total + ' al alias';
+    $('tituloAlias').textContent = 'Transferí ' + d.total + ' al alias';
     var msj = 'Hola, soy ' + d.nombre + ' ' + d.apellido + '. Quería confirmar que haya llegado mi pago del Festival DeBarro Pisado (' + detalle + '). Código de compra: ' + codigo + '. Te mando el comprobante.';
     $('mandarComprobante').href = 'https://wa.me/' + CONFIG.whatsapp + '?text=' + encodeURIComponent(msj);
     $('formReserva').hidden = true; $('pago').hidden = false;

@@ -4,7 +4,7 @@ Página de venta de entradas del festival del sábado 6 de marzo de 2027, de 11 
 
 **Objetivo:** vender 400 entradas.
 
-Hasta el 31/12/2026 el festival era de dos días. Maxi lo pasó a uno: el domingo 7 queda solo para quienes compran la entrada Extendida con acampe (desayuno, clase de yoga y vivencia en Avalon).
+Hasta el 31/12/2026 el festival era de dos días. Maxi lo pasó a uno: el domingo 7 queda solo para quienes compran la entrada Extendida con acampe (desayuno, clase de yoga y vivencia en Avalon, hasta el mediodía).
 
 ## Archivos
 
@@ -26,13 +26,15 @@ Hasta el 31/12/2026 el festival era de dos días. Maxi lo pasó a uno: el doming
 
 ## Precios y pagos
 
-Hay un solo precio, el de la primera preventa (definido por Maxi): General $80.000, Extendida con acampe $120.000 (desde el 31/12/2026, antes $100.000), menores de 12 $50.000. No tiene fecha de cierre ni precio siguiente definidos. Se reemplazó la escalera de enero, febrero y marzo: no volver a mostrar precios tachados, ahorro ni aumentos futuros.
+Hay un solo precio, el de la primera preventa (definido por Maxi): General $80.000, Extendida con acampe $120.000 (desde el 31/12/2026, antes $100.000), menores de 12 $50.000, acampen o no. No tiene fecha de cierre ni precio siguiente definidos. Se reemplazó la escalera de enero, febrero y marzo: no volver a mostrar precios tachados, ahorro ni aumentos futuros.
 
-Los montos (`PRECIOS`) y el alias, titular, WhatsApp y links de Mercado Pago (`CONFIG`) están al final de `index.html`. Cambiarlos requiere publicar. Cada link cobra un monto fijo: precio y link se cambian juntos. Un link vacío deja esa entrada solo por transferencia: así está Extendida hasta que Maxi pase el link de $120.000 (el viejo cobra $100.000, no usarlo). El script del email usa otra copia, en la pestaña `Sheet1` de la planilla (`Alias`, `Titular`, `WhatsApp`, `LinkMP_*`): **hay que cambiar los dos lados**.
+**Se cobra solo por transferencia**, decidido el 31/12/2026: los links de Mercado Pago tienen mucha comisión. Se sacaron de la página y de la planilla. Talo queda como opción para automatizar más adelante.
+
+Los montos (`PRECIOS`) y el alias, titular y WhatsApp (`CONFIG`) están al final de `index.html`. Cambiarlos requiere publicar. El script del email usa otra copia, en la pestaña `Sheet1` de la planilla (`Alias`, `Titular`, `WhatsApp`): **hay que cambiar los dos lados**.
 
 La página no lee la planilla. Antes la leía y por eso estaba compartida con cualquiera que tuviera el link, con lo que los datos de los compradores quedaban a la vista. La planilla va restringida a los organizadores: no volver a leerla desde la página.
 
-**Circuito:** la persona completa el formulario, los datos quedan en la pestaña `Reservas`, aparece el paso de pago (Mercado Pago o transferencia) y después el botón que manda el comprobante a Maxi por WhatsApp. El formulario va primero para no perder los datos de quien paga. La página no puede saber si alguien pagó. Como el link cobra una sola entrada, con más de una se avisa que hay que repetir el pago o transferir el total. El email automático lo manda `Reservas.gs`.
+**Circuito:** la persona completa el formulario, los datos quedan en la pestaña `Reservas`, aparece el alias con el total a transferir y después el botón que manda el comprobante a Maxi por WhatsApp. El formulario va primero para no perder los datos de quien paga. La página no puede saber si alguien pagó. El email automático lo manda `Reservas.gs`.
 
 **Pestaña `Reservas`:** una fila por compra, con la fecha y hora de cada paso. Es el registro del proceso: las compras se cancelan, no se borran. El script busca las columnas por su título, así que se pueden mover pero no renombrar.
 
@@ -43,7 +45,7 @@ La página no lee la planilla. Antes la leía y por eso estaba compartida con cu
 | `Estado` | Lista: `Pendiente de pago`, `Pagado`, `Cancelado` | Maxi |
 | `AvisoEmail` | `Enviado` o el error. Si falta permiso, ejecutar `probarEmail` con la cuenta que implementó el script | Script |
 | `Codigo` | `DP-` y 5 caracteres. Lo genera la página y va en el WhatsApp y el email | Script |
-| `MedioPago`, `FechaPago` | Último botón de pago que tocó. No prueba que haya pagado | Script |
+| `MedioPago`, `FechaPago` | Cuándo copió el alias. No prueba que haya pagado | Script |
 | `FechaComprobante` | Cuándo tocó "Mandar comprobante" | Script |
 | `FechaConfirmacion`, `FechaCancelacion` | Cuándo se cambió el `Estado`. Si vuelve a pendiente, se vacían | Script (`onEdit`) |
 | `Notas` | Libre | Maxi |

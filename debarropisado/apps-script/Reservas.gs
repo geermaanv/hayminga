@@ -127,6 +127,7 @@ function mandarEmail(libro, datos) {
   var mensaje = 'Hola, soy ' + completo + '. Quería confirmar que haya llegado mi pago del Festival DeBarro Pisado (' + pedido + ').' + (datos.codigo ? ' Código de compra: ' + datos.codigo + '.' : '') + ' Te mando el comprobante.';
   var lineas = ['Hola ' + nombre + ',', '', 'Recibimos tus datos para el Festival DeBarro Pisado, sábado 6 de marzo de 11 a 23 hs en Las Tierras de Avalon, Canning.', '',
     'Tu pedido: ' + pedido + (datos.total ? '. Total: ' + String(datos.total).slice(0, 20) : ''), 'Código de compra: ' + (datos.codigo || '-'), '', 'Si todavía no pagaste:'];
+  // Con los links de Mercado Pago vacíos en Sheet1, el email ofrece solo la transferencia.
   if (link) lineas.push('- Mercado Pago: ' + link + (cantidad > 1 ? ' (cobra una entrada por vez, repetí el pago ' + cantidad + ' veces)' : ''));
   lineas.push('- Transferencia al alias ' + p.Alias + ', a nombre de ' + p.Titular, '',
     'Para validar tu pago, mandanos el comprobante por WhatsApp:',
