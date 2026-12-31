@@ -128,6 +128,13 @@ a{color:inherit}
 .otra{margin-top:12px;min-height:44px;background:none;border:0;font:600 1rem var(--txt);color:var(--choco);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .boleto--fuerte .cuerpo{background:var(--choco-3);color:var(--hueso)}
 .reserva{margin-top:clamp(48px,6vw,80px);display:grid;grid-template-columns:1fr 1.25fr;gap:32px 72px;scroll-margin-top:90px}
+.dormir{margin-top:clamp(28px,3vw,40px);display:grid;grid-template-columns:1fr 1fr;gap:24px 56px;padding:clamp(26px,3.4vw,44px);border-radius:12px;background:#1f625c;color:var(--hueso)}
+.dormir h3{grid-column:1/-1;font-size:clamp(1.6rem,3.2vw,2.6rem)}
+.dormir>div{display:flex;flex-direction:column;align-items:flex-start}
+.dormir h4{font-size:1.35rem;line-height:1.2;margin-bottom:8px}
+.dormir p{margin-bottom:20px;max-width:30em}
+.dormir .btn{margin-top:auto;background:var(--hueso);color:var(--choco);box-shadow:0 5px 0 #123f3b}
+.dormir .btn:hover{background:#fff}
 .pago{scroll-margin-top:80px}
 .reserva h3{font-size:clamp(1.5rem,2.8vw,2.2rem);margin-bottom:14px}
 .pasos{padding-left:1.3em;font-size:1.2rem}
@@ -207,6 +214,8 @@ footer a{display:inline-block;padding:5px 0}
   .dia .marco>div:nth-of-type(3){padding-block:18px 28px}
   .fotos{grid-template-columns:1fr 1fr;grid-auto-rows:42vw;gap:10px}
   .boletos{grid-template-columns:1fr;max-width:460px}
+  .dormir{grid-template-columns:1fr;gap:32px}
+  .dormir .btn{width:100%}
   .pasala .flyer{width:220px}
   .fija{position:fixed;z-index:20;inset:auto 0 0;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--choco-3);box-shadow:0 -6px 20px rgb(0 0 0/.35);transform:translateY(110%);transition:transform .25s;line-height:1.25;font-size:1rem}
   .fija.ver{transform:none}
@@ -310,6 +319,19 @@ footer a{display:inline-block;padding:5px 0}
       <button type="button" class="btn elegir" data-tipo="menor" aria-label="Quiero mi entrada: Menores de 12">Quiero mi entrada</button>
     </div></article>
   </div>
+  <div class="dormir" id="hospedaje">
+    <h3>¿Querés quedarte a dormir?</h3>
+    <div>
+      <h4>En una casa de Avalon</h4>
+      <p>Podés hospedarte en casas de la comunidad. Escribile a Carla y consultale: +54 9 11 4197-0434.</p>
+      <a class="btn" href="https://wa.me/5491141970434?text=Hola%20Carla%2C%20vi%20la%20p%C3%A1gina%20del%20Festival%20DeBarro%20Pisado%20y%20quer%C3%ADa%20consultar%20por%20hospedaje%20en%20las%20casas%20de%20Avalon." target="_blank" rel="noopener">Escribirle a Carla</a>
+    </div>
+    <div>
+      <h4>En carpa, en el predio</h4>
+      <p>Con la entrada Extendida acampás y el domingo tenés desayuno, clase de yoga y vivencia en Avalon.</p>
+      <button type="button" class="btn elegir" data-tipo="acampe">Quiero la Extendida</button>
+    </div>
+  </div>
   <div class="reserva" id="reserva">
     <div>
       <h3>Tu entrada en tres pasos</h3>
@@ -346,7 +368,6 @@ footer a{display:inline-block;padding:5px 0}
   <h2>Las Tierras de Avalon</h2>
   <div class="ficha">
     <p>Canning, Buenos Aires. Estacionamiento gratis para todas las entradas y lugar para acampar con la entrada Extendida.</p>
-    <p>¿Te querés hospedar en casas de la comunidad de Avalon? Escribile a Carla: <a href="https://wa.me/5491141970434" target="_blank" rel="noopener">+54 9 11 4197-0434</a>.</p>
     <p>Antes del festival publicamos cómo llegar y qué traer.</p>
     <a class="btn btn--linea" href="https://maps.google.com/?q=Las+Tierras+de+Avalon+Canning" target="_blank" rel="noopener">Ver en Google Maps</a>
   </div>
@@ -375,6 +396,7 @@ footer a{display:inline-block;padding:5px 0}
     <details><summary>¿Cómo pago y cuándo se confirma mi lugar?</summary><p>Completás tus datos y transferís el total desde tu banco o billetera. Después nos mandás el comprobante por WhatsApp. No se acepta tarjeta de crédito ni efectivo. Lo revisamos a mano y te confirmamos por ahí mismo en menos de 48 horas.</p></details>
     <details><summary>¿Hay estacionamiento?</summary><p>Sí, y es gratis. Está incluido en todas las entradas.</p></details>
     <details><summary>¿Se puede acampar?</summary><p>Sí, con la entrada Extendida con acampe. Incluye desayuno, clase de yoga y vivencia en Avalon el domingo 7, hasta el mediodía. Los menores de 12 acampan con su entrada, sin pagar más. Antes del evento publicamos qué conviene llevar.</p></details>
+    <details><summary>¿Dónde me puedo hospedar?</summary><p>En casas de la comunidad de Avalon. <a href="https://wa.me/5491141970434?text=Hola%20Carla%2C%20vi%20la%20p%C3%A1gina%20del%20Festival%20DeBarro%20Pisado%20y%20quer%C3%ADa%20consultar%20por%20hospedaje%20en%20las%20casas%20de%20Avalon." target="_blank" rel="noopener">Escribile a Carla por WhatsApp</a>: +54 9 11 4197-0434. También podés acampar en el predio con la entrada Extendida.</p></details>
     <details><summary>¿Puedo ir con chicos?</summary><p>Sí. Hay un espacio pensado para infancias durante el festival y una entrada para menores de 12.</p></details>
     <details><summary>¿La entrada incluye comida?</summary><p>No, la comida se compra aparte en los puestos de la feria. Antes del evento confirmamos si hay opciones vegetarianas, veganas o sin TACC.</p></details>
     <details><summary>¿Se suspende por lluvia?</summary><p>El festival está preparado para realizarse con lluvia. En caso de un pronóstico grave, avisaremos por WhatsApp y redes.</p></details>
