@@ -13,6 +13,7 @@ Hasta el 31/12/2026 el festival era de dos días. Maxi lo pasó a uno: el doming
 | `index.html` | Toda la página: HTML, CSS y JS a mano, sin build |
 | `assets/flyer.jpg` | Flyer oficial, el del 31/12/2026. El título y los colores salen del primero, `herramientas/flyer-titulo.jpg` |
 | `assets/img/` | Imágenes generadas por código, ninguna es foto |
+| `assets/fotos/` | Fotos reales del predio, enviadas el 31/12/2026. Cada una tiene su versión chica (`-m`) para la galería. Al sumar una, reexportarla a WebP para achicarla y sacarle la ubicación |
 | `apps-script/Reservas.gs` | Espejo del script que guarda las reservas. Los cambios se implementan a mano en script.google.com |
 | `herramientas/` | Generadores de imágenes y pruebas |
 

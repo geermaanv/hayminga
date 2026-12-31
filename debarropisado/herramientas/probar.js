@@ -107,6 +107,24 @@ async function compra(b, url, capturas, tipo, cantidad) {
   await x.c.close();
 }
 
+async function galeria(b, url, capturas) {
+  const x = await abrir(b, url, {}), mal = [];
+  await x.p.click('#fotos a');
+  const src = function () { return x.p.getAttribute('#visor img', 'src'); };
+  const primera = await src(), total = await x.p.locator('#fotos a').count();
+  for (let i = 0; i < total; i++) {
+    await x.p.waitForFunction(function () { const f = document.querySelector('#visor img'); return f.complete && f.naturalWidth; }, null, { timeout: 8000 }).catch(function () { mal.push('no carga una foto'); });
+    if (capturas && !i) await x.p.screenshot({ path: path.join(capturas, 'visor.png') });
+    await x.p.click('#fotoDespues');
+  }
+  if (await src() !== primera) mal.push('no da la vuelta');
+  await x.p.click('#fotoCerrar');
+  if (await x.p.isVisible('#visor')) mal.push('no cierra');
+  mal.push(...x.errores);
+  ver(!mal.length, 'galería, ' + total + ' fotos' + (mal.length ? ': ' + mal.join(', ') : ''));
+  await x.c.close();
+}
+
 (async function () {
   const [, , destino, capturas] = process.argv;
   let servidor = null, url = destino;
@@ -115,6 +133,7 @@ async function compra(b, url, capturas, tipo, cantidad) {
   const b = await chromium.launch();
   try {
     await Promise.all(TAMANOS.map(function (t) { return diseno(b, url, capturas, t); }));
+    await galeria(b, url, capturas);
     await Promise.all(TIPOS_ENTRADA.flatMap(function (t) { return [compra(b, url, capturas, t, 1), compra(b, url, capturas, t, 2)]; }));
   } catch (e) { ver(false, e.message); }
   await b.close();
