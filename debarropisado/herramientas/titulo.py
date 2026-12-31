@@ -1,13 +1,13 @@
 """Vectoriza el título del flyer (Festival / DeBarro Pisado / En Las Tierras de Avalon).
 
 Uso: python3 titulo.py CARPETA
-Las coordenadas son recortes de assets/flyer.jpg: si cambia el flyer, hay que
+Las coordenadas son recortes de flyer-titulo.jpg, el primer flyer: si cambia, hay que
 volver a medirlas.
 """
 import os, sys
 import numpy as np, potrace
 from PIL import Image
-im=Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','flyer.jpg')).convert('RGB')
+im=Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'flyer-titulo.jpg')).convert('RGB')
 DEGRADE='<defs><linearGradient id="g"><stop offset="0" stop-color="#e0559b"/><stop offset=".3" stop-color="#ee6f6c"/><stop offset=".62" stop-color="#f0a04b"/><stop offset=".8" stop-color="#c9b25a"/><stop offset="1" stop-color="#4fa79c"/></linearGradient></defs>'
 def trace(box,name,color,defs='',scale=3,thr=105):
     c=im.crop(box); c=c.resize((c.width*scale,c.height*scale),Image.LANCZOS)

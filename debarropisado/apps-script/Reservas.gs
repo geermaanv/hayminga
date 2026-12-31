@@ -125,7 +125,7 @@ function mandarEmail(libro, datos) {
   var link = p[CLAVES_MP[datos.clave]];
   var pedido = cantidad + ' x ' + String(datos.tipo || '').slice(0, 60);
   var mensaje = 'Hola, soy ' + completo + '. Quería confirmar que haya llegado mi pago del Festival DeBarro Pisado (' + pedido + ').' + (datos.codigo ? ' Código de compra: ' + datos.codigo + '.' : '') + ' Te mando el comprobante.';
-  var lineas = ['Hola ' + nombre + ',', '', 'Recibimos tus datos para el Festival DeBarro Pisado, 6 y 7 de marzo en Las Tierras de Avalon, Canning.', '',
+  var lineas = ['Hola ' + nombre + ',', '', 'Recibimos tus datos para el Festival DeBarro Pisado, sábado 6 de marzo de 11 a 23 hs en Las Tierras de Avalon, Canning.', '',
     'Tu pedido: ' + pedido + (datos.total ? '. Total: ' + String(datos.total).slice(0, 20) : ''), 'Código de compra: ' + (datos.codigo || '-'), '', 'Si todavía no pagaste:'];
   if (link) lineas.push('- Mercado Pago: ' + link + (cantidad > 1 ? ' (cobra una entrada por vez, repetí el pago ' + cantidad + ' veces)' : ''));
   lineas.push('- Transferencia al alias ' + p.Alias + ', a nombre de ' + p.Titular, '',

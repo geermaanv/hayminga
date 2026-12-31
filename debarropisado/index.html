@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Festival DeBarro Pisado | 6 y 7 de marzo de 2027, Canning</title>
-<meta name="description" content="Un fin de semana para encontrarnos con la tierra y la construcción natural. Talleres, charlas, feria, música, fogón y gastronomía. 6 y 7 de marzo en Canning.">
-<meta property="og:title" content="Festival DeBarro Pisado, 6 y 7 de marzo">
-<meta property="og:description" content="Un fin de semana para encontrarnos con la tierra y la construcción natural. Las Tierras de Avalon, Canning.">
-<meta property="og:image" content="https://hayminga.org/debarropisado/assets/flyer.jpg">
+<title>Festival DeBarro Pisado | Sábado 6 de marzo de 2027, Canning</title>
+<meta name="description" content="Un festival para encontrarnos con la tierra y la construcción natural. Talleres, charlas, feria, música, fogón y gastronomía. Sábado 6 de marzo, de 11 a 23 hs, en Canning.">
+<meta property="og:title" content="Festival DeBarro Pisado, sábado 6 de marzo">
+<meta property="og:description" content="Un festival para encontrarnos con la tierra y la construcción natural. De 11 a 23 hs en Las Tierras de Avalon, Canning.">
+<meta property="og:image" content="https://hayminga.org/debarropisado/assets/flyer.jpg?v=2">
 <meta property="og:url" content="https://hayminga.org/debarropisado/">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#3a2017">
@@ -90,7 +90,7 @@ a{color:inherit}
 .dias{background:var(--papel);color:var(--choco)}
 .dias header{padding-block:clamp(56px,8vw,112px) clamp(32px,4vw,56px)}
 .dia{position:relative;background:linear-gradient(90deg,#f7dcae,#f6c57f 24%,#ef9a55 44%,#c9544a 57%,#7d3542 67%,#4a2138 80%,#241226)}
-.dia+.dia{background:linear-gradient(90deg,#f9e3bd,#f5cf90 34%,#f0ae69 72%,#e88a55)}
+.dia h3 small{font-size:.42em;white-space:nowrap}
 .dia .marco{display:grid;grid-template-columns:repeat(3,1fr);gap:0 40px;padding-block:clamp(36px,5vw,64px)}
 .dia h3{grid-column:1/-1;font-size:clamp(2.4rem,7vw,6rem);margin-bottom:clamp(24px,5vw,64px);color:var(--choco-3)}
 .dia h4{font:400 1.35rem/1.1 var(--disp);text-transform:uppercase;margin-bottom:8px}
@@ -176,6 +176,7 @@ footer .marco{display:flex;flex-wrap:wrap;gap:24px 64px;justify-content:space-be
 footer a{display:inline-block;padding:5px 0}
 .fija{display:none}
 
+@media (min-width:861px){.boleto h3{min-height:4.7rem}}
 @media (max-width:860px){
   .barra nav,.barra .btn{display:none}
   .barra .marco{height:56px}
@@ -191,7 +192,7 @@ footer a{display:inline-block;padding:5px 0}
   .velada .marco{padding-block:56px 0}
   .tecnicas{grid-template-columns:1fr 1fr;gap:28px 16px}
   .tecnicas p{font-size:1rem}
-  .dia+.dia{background:linear-gradient(180deg,#f9e3bd,#f5cf90 40%,#efa862)}
+  .dia h3 small{display:block;margin-top:8px;font-size:.6em}
   .dia{background:linear-gradient(180deg,#f9e0b4,#f5c581 30%,#ee9653 52%,#c9544a 68%,#5c2a3c 84%,#241226)}
   .dia .marco{grid-template-columns:1fr;gap:44px}
   .dia h3{margin-bottom:0}
@@ -212,7 +213,7 @@ footer a{display:inline-block;padding:5px 0}
 
 <div class="barra" id="barra"><div class="marco">
   <a href="#inicio" aria-label="Volver al inicio"><img src="assets/img/debarro.svg" alt="DeBarro Pisado" width="902" height="100"></a>
-  <nav aria-label="Secciones"><a href="#festival">El festival</a><a href="#programa">Los dos días</a><a href="#talleres">Talleres</a><a href="#lugar">El lugar</a><a href="#preguntas">Preguntas</a></nav>
+  <nav aria-label="Secciones"><a href="#festival">El festival</a><a href="#programa">El programa</a><a href="#talleres">Talleres</a><a href="#lugar">El lugar</a><a href="#preguntas">Preguntas</a></nav>
   <a class="btn" href="#entradas">Quiero mi entrada</a>
 </div></div>
 
@@ -227,8 +228,8 @@ footer a{display:inline-block;padding:5px 0}
     </h1>
     <div class="pie">
       <div>
-        <p class="cuando">6 y 7 de marzo<br>Canning, Buenos Aires</p>
-        <p class="promesa">Un fin de semana para encontrarnos con la tierra y la construcción natural.</p>
+        <p class="cuando">Sábado 6 de marzo<br>De 11 a 23 hs<br>Canning, Buenos Aires</p>
+        <p class="promesa">Un festival para encontrarnos con la tierra y la construcción natural.</p>
       </div>
       <div class="compra">
         <a class="btn" href="#entradas">Quiero mi entrada</a>
@@ -244,23 +245,18 @@ footer a{display:inline-block;padding:5px 0}
 
 <section class="velada" id="noche"><div class="marco">
   <h2>Cuando cae el sol, prendemos el fuego</h2>
-  <p>El sábado a la noche hay música en vivo y fogón comunitario. Si venís con acampe, te quedás a dormir ahí mismo.</p>
+  <p>El sábado a la noche hay música en vivo y fogón comunitario. Si venís con acampe, te quedás a dormir ahí mismo y el domingo seguís con desayuno, clase de yoga y una vivencia en Avalon.</p>
   <a class="btn" href="#entradas">Quiero ir</a>
 </div></section>
 
 <section class="dias" id="programa">
-  <header class="marco"><h2>Así es el fin de semana</h2></header>
+  <header class="marco"><h2>Así es el día</h2></header>
   <div class="dia"><div class="marco">
-    <h3>Sábado 6</h3>
+    <h3>Sábado 6 <small>11 a 23 hs</small></h3>
     <div><h4>Mañana</h4><p>Llegada, recorrida por la feria y primeros talleres.</p></div>
     <div><h4>Tarde</h4><p>Talleres, charlas y feria.</p></div>
     <div class="noche"><h4>Noche</h4><p>Música en vivo y fogón comunitario.</p></div>
   </div><div class="fuego"></div></div>
-  <div class="dia"><div class="marco">
-    <h3>Domingo 7</h3>
-    <div><h4>Mañana</h4><p>Talleres y espacio para infancias.</p></div>
-    <div><h4>Tarde</h4><p>Recorridas y charlas de cierre.</p></div>
-  </div></div>
   <p class="marco nota">La grilla con horarios se publica acá y se manda por WhatsApp a quienes ya tienen su entrada.</p>
 </section>
 
@@ -283,7 +279,7 @@ footer a{display:inline-block;padding:5px 0}
 <section class="entradas" id="entradas"><div class="marco">
   <header>
     <h2>Elegí tu entrada</h2>
-    <p>Las tres valen para los dos días completos. Pagás con Mercado Pago o por transferencia.</p>
+    <p>Las tres valen para todo el festival, el sábado 6 de marzo de 11 a 23 hs. Pagás con Mercado Pago o por transferencia.</p>
   </header>
   <p class="oferta"><strong>Sacamos la primer pre-venta</strong> <span>para que ya puedas asegurarte tu lugar con descuento.</span></p>
   <div class="boletos">
@@ -294,14 +290,14 @@ footer a{display:inline-block;padding:5px 0}
       <button type="button" class="btn elegir" data-tipo="general" aria-label="Quiero mi entrada: General">Quiero mi entrada</button>
     </div></article>
     <article class="boleto boleto--fuerte"><div class="foto" style="--f:url(assets/img/estufa.webp);--p:78% 82%"></div><div class="cuerpo">
-      <h3><span>Pre-venta</span> con acampe</h3><div class="precio" data-precio="acampe"></div>
-      <p>Todo lo de la General y te quedás a dormir en el predio. El fogón, sin mirar la hora.</p>
+      <h3><span>Pre-venta</span> Extendida con acampe</h3><div class="precio" data-precio="acampe"></div>
+      <p>Todo lo de la General y te quedás a dormir en el predio. Incluye desayuno, clase de yoga y vivencia en Avalon el domingo 7.</p>
       <p class="auto">Estacionamiento gratis</p>
-      <button type="button" class="btn elegir" data-tipo="acampe" aria-label="Quiero mi entrada: con acampe">Quiero mi entrada</button>
+      <button type="button" class="btn elegir" data-tipo="acampe" aria-label="Quiero mi entrada: Extendida con acampe">Quiero mi entrada</button>
     </div></article>
     <article class="boleto"><div class="foto" style="--f:url(assets/img/pintura.webp)"></div><div class="cuerpo">
       <h3><span>Pre-venta</span> Menores de 12</h3><div class="precio" data-precio="menor"></div>
-      <p>Los dos días y el espacio para infancias, junto a una persona adulta responsable.</p>
+      <p>Todo el festival y el espacio para infancias, junto a una persona adulta responsable.</p>
       <p class="auto">Estacionamiento gratis</p>
       <button type="button" class="btn elegir" data-tipo="menor" aria-label="Quiero mi entrada: Menores de 12">Quiero mi entrada</button>
     </div></article>
@@ -328,6 +324,7 @@ footer a{display:inline-block;padding:5px 0}
     <div class="pago" id="pago" tabindex="-1" hidden>
       <h3>Ahora, el pago</h3>
       <p id="resumen"></p>
+      <p id="soloTransferencia">Por ahora, esta entrada se paga por transferencia.</p>
       <div id="bloqueMP">
         <p id="avisoCantidad"></p>
         <a class="btn" id="irMP" href="#" target="_blank" rel="noopener">Pagar con Mercado Pago</a>
@@ -344,7 +341,8 @@ footer a{display:inline-block;padding:5px 0}
 <section class="lugar" id="lugar"><div class="marco">
   <h2>Las Tierras de Avalon</h2>
   <div class="ficha">
-    <p>Canning, Buenos Aires. Estacionamiento gratis para todas las entradas y lugar para acampar con la entrada Con acampe.</p>
+    <p>Canning, Buenos Aires. Estacionamiento gratis para todas las entradas y lugar para acampar con la entrada Extendida.</p>
+    <p>¿Te querés hospedar en casas de la comunidad de Avalon? Escribile a Carla: <a href="https://wa.me/5491141970434" target="_blank" rel="noopener">+54 9 11 4197-0434</a>.</p>
     <p>Antes del festival publicamos cómo llegar y qué traer.</p>
     <a class="btn btn--linea" href="https://maps.google.com/?q=Las+Tierras+de+Avalon+Canning" target="_blank" rel="noopener">Ver en Google Maps</a>
   </div>
@@ -356,12 +354,11 @@ footer a{display:inline-block;padding:5px 0}
     <details open><summary>¿Hace falta tener experiencia?</summary><p>No. Está pensado para todos los niveles, de quien nunca tocó el barro a quien ya construye.</p></details>
     <details><summary>¿Cómo pago y cuándo se confirma mi lugar?</summary><p>Completás tus datos y pagás con Mercado Pago o por transferencia bancaria. Después nos mandás el comprobante por WhatsApp. No se acepta tarjeta de crédito ni efectivo. Lo revisamos a mano y te confirmamos por ahí mismo en menos de 48 horas.</p></details>
     <details><summary>¿Hay estacionamiento?</summary><p>Sí, y es gratis. Está incluido en todas las entradas.</p></details>
-    <details><summary>¿Se puede acampar?</summary><p>Sí, con la entrada Con acampe. Antes del evento publicamos qué conviene llevar.</p></details>
-    <details><summary>¿Puedo ir con chicos?</summary><p>Sí. Hay un espacio pensado para infancias durante todo el fin de semana y una entrada para menores de 12.</p></details>
+    <details><summary>¿Se puede acampar?</summary><p>Sí, con la entrada Extendida con acampe. Incluye desayuno, clase de yoga y vivencia en Avalon el domingo 7. Antes del evento publicamos qué conviene llevar.</p></details>
+    <details><summary>¿Puedo ir con chicos?</summary><p>Sí. Hay un espacio pensado para infancias durante el festival y una entrada para menores de 12.</p></details>
     <details><summary>¿La entrada incluye comida?</summary><p>No, la comida se compra aparte en los puestos de la feria. Antes del evento confirmamos si hay opciones vegetarianas, veganas o sin TACC.</p></details>
-    <details><summary>¿Qué pasa si llueve?</summary><p>El festival es al aire libre. Todavía estamos definiendo el plan para un día de lluvia. Si hace falta reorganizar algo, te avisamos por WhatsApp.</p></details>
+    <details><summary>¿Se suspende por lluvia?</summary><p>El festival está preparado para realizarse con lluvia. En caso de un pronóstico grave, avisaremos por WhatsApp y redes.</p></details>
     <details><summary>¿Puedo transferir o cancelar mi entrada?</summary><p>Todavía no hay una política de devolución definida. Si no podés venir, escribinos por WhatsApp y lo vemos.</p></details>
-    <details><summary>¿Puedo ir un solo día?</summary><p>La entrada es para el fin de semana completo. Si tenés una situación particular, escribinos por WhatsApp.</p></details>
   </div>
 </div></section>
 
@@ -376,12 +373,12 @@ footer a{display:inline-block;padding:5px 0}
 </main>
 
 <footer><div class="marco">
-  <p>Hecho con tierra, agua, paja y comunidad.<br>Festival DeBarro Pisado, primera edición<br>6 y 7 de marzo de 2027<br>Las Tierras de Avalon, Canning</p>
+  <p>Hecho con tierra, agua, paja y comunidad.<br>Festival DeBarro Pisado, primera edición<br>Sábado 6 de marzo de 2027, de 11 a 23 hs<br>Las Tierras de Avalon, Canning</p>
   <p>Organizan<br><a href="https://www.instagram.com/debarropisado/" target="_blank" rel="noopener">@debarropisado</a><br><a href="https://www.instagram.com/lastierrasdeavalon/" target="_blank" rel="noopener">@lastierrasdeavalon</a><br><a href="https://www.instagram.com/maximilianomasciotra/" target="_blank" rel="noopener">@maximilianomasciotra</a></p>
   <p><a href="#entradas">Quiero mi entrada</a><br><a class="waLink" href="#reserva">Escribinos por WhatsApp</a></p>
 </div></footer>
 
-<div class="fija" id="fija"><span><strong>6 y 7 de marzo</strong><br>Canning</span><a class="btn" href="#entradas">Quiero mi entrada</a></div>
+<div class="fija" id="fija"><span><strong>Sábado 6 de marzo</strong><br>11 a 23 hs, Canning</span><a class="btn" href="#entradas">Quiero mi entrada</a></div>
 
 <script>
 (function () {
@@ -389,13 +386,13 @@ footer a{display:inline-block;padding:5px 0}
   // El email automático usa otra copia de estos datos, en la pestaña Sheet1 de la planilla: si cambia algo, cambiarlo en los dos lados.
   // Cada link de Mercado Pago cobra un monto fijo, que tiene que ser el mismo de PRECIOS. Un link vacío ('') deja solo la transferencia.
   var CONFIG = {
-    alias: 'casaencuentro2024',
+    alias: 'festivaldebarro2027',
     titular: 'Maximiliano Masciotra',
     whatsapp: '5491135812983',
-    mp: { general: 'https://mpago.la/1bhNnjv', acampe: 'https://mpago.la/17BnWHW', menor: 'https://mpago.la/14RHyJ8' }
+    mp: { general: 'https://mpago.la/1bhNnjv', acampe: '', menor: 'https://mpago.la/14RHyJ8' }
   };
-  var PRECIOS = { general: 80000, acampe: 100000, menor: 50000 };
-  var NOMBRES = { general: 'General', acampe: 'Con acampe', menor: 'Menor de 12' };
+  var PRECIOS = { general: 80000, acampe: 120000, menor: 50000 };
+  var NOMBRES = { general: 'General', acampe: 'Extendida con acampe', menor: 'Menor de 12' };
   function pesos(n) { return '$' + n.toLocaleString('es-AR'); }
   function etiqueta(tipo) { return NOMBRES[tipo] + ' (' + pesos(PRECIOS[tipo]) + ')'; }
   // Registra cada reserva en la pestaña "Reservas" (ver apps-script/Reservas.gs).
@@ -478,7 +475,7 @@ footer a{display:inline-block;padding:5px 0}
     var detalle = d.cantidad + ' x ' + NOMBRES[d.clave] + ', total ' + d.total;
     $('resumen').textContent = d.nombre + ', tu pedido: ' + detalle + '. Código de compra: ' + codigo + '.';
     // El link cobra una sola entrada: con más de una hay que avisarlo antes de pagar.
-    $('bloqueMP').hidden = !link;
+    $('bloqueMP').hidden = !link; $('soloTransferencia').hidden = !!link;
     if (link) $('irMP').href = link;
     $('avisoCantidad').hidden = cantidad < 2;
     $('avisoCantidad').textContent = 'Mercado Pago cobra una entrada por vez (' + pesos(PRECIOS[d.clave]) + '). Para tus ' + cantidad + ' entradas, repetí el pago ' + cantidad + ' veces o hacé una sola transferencia.';
@@ -490,7 +487,7 @@ footer a{display:inline-block;padding:5px 0}
     $(innerWidth > 860 ? 'reserva' : 'pago').scrollIntoView();
   });
 
-  $('compartirWA').href = 'https://wa.me/?text=' + encodeURIComponent('Mirá esto: Festival DeBarro Pisado, 6 y 7 de marzo en Canning. Música en vivo, fogón, feria y talleres para meter las manos en el barro. El estacionamiento es gratis. ¿Vamos? https://hayminga.org/debarropisado/');
+  $('compartirWA').href = 'https://wa.me/?text=' + encodeURIComponent('Mirá esto: Festival DeBarro Pisado, sábado 6 de marzo de 11 a 23 hs en Canning. Música en vivo, fogón, feria y talleres para meter las manos en el barro. El estacionamiento es gratis. ¿Vamos? https://hayminga.org/debarropisado/');
 
   var vePortada = true, veEntradas = false;
   function barras() { $('barra').classList.toggle('ver', !vePortada); $('fija').classList.toggle('ver', !vePortada && !veEntradas); }

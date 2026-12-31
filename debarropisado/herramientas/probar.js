@@ -13,12 +13,12 @@ const { chromium } = require('playwright');
 const RAIZ = path.join(__dirname, '..');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg' };
 const TAMANOS = [['minimo', 320, 640], ['celular', 390, 844], ['tablet', 800, 1100], ['compu', 1440, 900], ['grande', 1920, 1000]];
-const LINKS = { general: 'https://mpago.la/1bhNnjv', acampe: 'https://mpago.la/17BnWHW', menor: 'https://mpago.la/14RHyJ8' };
+const LINKS = { general: 'https://mpago.la/1bhNnjv', acampe: '', menor: 'https://mpago.la/14RHyJ8' };
 const WHATSAPP = '5491135812983';
 // Si cambian CONFIG o PRECIOS en index.html, cambiarlos también acá.
-const PRECIOS = { general: '$80.000', acampe: '$100.000', menor: '$50.000' };
-const DOBLES = { general: '$160.000', acampe: '$200.000', menor: '$100.000' };
-const NOMBRES = { general: 'General', acampe: 'Con acampe', menor: 'Menor de 12' };
+const PRECIOS = { general: '$80.000', acampe: '$120.000', menor: '$50.000' };
+const DOBLES = { general: '$160.000', acampe: '$240.000', menor: '$100.000' };
+const NOMBRES = { general: 'General', acampe: 'Extendida con acampe', menor: 'Menor de 12' };
 
 let fallas = 0;
 function ver(ok, texto) { if (!ok) fallas++; console.log((ok ? 'bien   ' : 'FALLA  ') + texto); }
@@ -91,15 +91,16 @@ async function compra(b, url, capturas, tipo, cantidad) {
   const post = JSON.parse(x.posts[0] || '{}');
   if (x.posts.length !== 1 || post.tipo !== NOMBRES[tipo] + ' (' + PRECIOS[tipo] + ')' || post.clave !== tipo || post.cantidad !== String(cantidad) || post.total !== total) mal.push('los datos se mandan mal: ' + x.posts);
   const mp = await x.p.getAttribute('#irMP', 'href');
-  if (mp !== LINKS[tipo] || !await x.p.isVisible('#irMP')) mal.push('Mercado Pago abre ' + mp);
-  if (await x.p.isVisible('#avisoCantidad') !== cantidad > 1) mal.push('aviso de cantidad mal');
+  if (LINKS[tipo] ? mp !== LINKS[tipo] : await x.p.isVisible('#irMP')) mal.push('Mercado Pago abre ' + mp);
+  if (await x.p.isVisible('#soloTransferencia') === !!LINKS[tipo]) mal.push('aviso de solo transferencia mal');
+  if (await x.p.isVisible('#avisoCantidad') !== (cantidad > 1 && !!LINKS[tipo])) mal.push('aviso de cantidad mal');
   if (!(await x.p.textContent('#tituloAlias')).includes(total)) mal.push('la transferencia no dice ' + total);
   const wa = decodeURIComponent(await x.p.getAttribute('#mandarComprobante', 'href'));
   if (!wa.startsWith('https://wa.me/' + WHATSAPP + '?text=Hola, soy Ana Prueba.') || !wa.includes('total ' + total)) mal.push('WhatsApp: ' + wa);
   const codigo = post.codigo || '';
   if (!/^DP-[A-Z2-9]{5}$/.test(codigo) || !wa.includes(codigo) || !(await x.p.textContent('#resumen')).includes(codigo)) mal.push('código de compra: ' + codigo);
-  for (const id of ['#irMP', '#copiar', '#mandarComprobante']) { await x.p.click(id); await x.p.waitForTimeout(300); }
-  const esperados = ['accion=pago&codigo=' + codigo + '&medio=mp', 'accion=pago&codigo=' + codigo + '&medio=transferencia', 'accion=comprobante&codigo=' + codigo];
+  for (const id of [LINKS[tipo] && '#irMP', '#copiar', '#mandarComprobante'].filter(Boolean)) { await x.p.click(id); await x.p.waitForTimeout(300); }
+  const esperados = (LINKS[tipo] ? ['accion=pago&codigo=' + codigo + '&medio=mp'] : []).concat(['accion=pago&codigo=' + codigo + '&medio=transferencia', 'accion=comprobante&codigo=' + codigo]);
   if (!/^(Alias copiado|Copialo a mano)/.test(await x.p.textContent('#copiar'))) mal.push('el botón de copiar no avisa');
   if (x.avisos.join() !== esperados.join()) mal.push('avisos: ' + x.avisos);
   await x.p.click('#otraEntrada');

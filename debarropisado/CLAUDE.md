@@ -1,15 +1,17 @@
 # Festival DeBarro Pisado
 
-Página de venta de entradas del festival del 6 y 7 de marzo de 2027 en Las Tierras de Avalon, Canning. En vivo en https://hayminga.org/debarropisado/. Es independiente del resto de hayminga: no usa el importador ni la planilla de eventos.
+Página de venta de entradas del festival del sábado 6 de marzo de 2027, de 11 a 23 hs, en Las Tierras de Avalon, Canning. En vivo en https://hayminga.org/debarropisado/. Es independiente del resto de hayminga: no usa el importador ni la planilla de eventos.
 
-**Objetivo:** vender entradas para los dos días.
+**Objetivo:** vender 400 entradas.
+
+Hasta el 31/12/2026 el festival era de dos días. Maxi lo pasó a uno: el domingo 7 queda solo para quienes compran la entrada Extendida con acampe (desayuno, clase de yoga y vivencia en Avalon).
 
 ## Archivos
 
 | Archivo | Qué es |
 |---|---|
 | `index.html` | Toda la página: HTML, CSS y JS a mano, sin build |
-| `assets/flyer.jpg` | Flyer oficial. De ahí salen el título y los colores |
+| `assets/flyer.jpg` | Flyer oficial, el del 31/12/2026. El título y los colores salen del primero, `herramientas/flyer-titulo.jpg` |
 | `assets/img/` | Imágenes generadas por código, ninguna es foto |
 | `apps-script/Reservas.gs` | Espejo del script que guarda las reservas. Los cambios se implementan a mano en script.google.com |
 | `herramientas/` | Generadores de imágenes y pruebas |
@@ -24,9 +26,9 @@ Página de venta de entradas del festival del 6 y 7 de marzo de 2027 en Las Tier
 
 ## Precios y pagos
 
-Hay un solo precio, el de la primera preventa (definido por Maxi el 25/12/2026): General $80.000, con acampe $100.000, menores de 12 $50.000. No tiene fecha de cierre ni precio siguiente definidos. Se reemplazó la escalera de enero, febrero y marzo: no volver a mostrar precios tachados, ahorro ni aumentos futuros.
+Hay un solo precio, el de la primera preventa (definido por Maxi): General $80.000, Extendida con acampe $120.000 (desde el 31/12/2026, antes $100.000), menores de 12 $50.000. No tiene fecha de cierre ni precio siguiente definidos. Se reemplazó la escalera de enero, febrero y marzo: no volver a mostrar precios tachados, ahorro ni aumentos futuros.
 
-Los montos (`PRECIOS`) y el alias, titular, WhatsApp y links de Mercado Pago (`CONFIG`) están al final de `index.html`. Cambiarlos requiere publicar. Cada link cobra un monto fijo: precio y link se cambian juntos. El script del email usa otra copia, en la pestaña `Sheet1` de la planilla (`Alias`, `Titular`, `WhatsApp`, `LinkMP_*`): **hay que cambiar los dos lados**.
+Los montos (`PRECIOS`) y el alias, titular, WhatsApp y links de Mercado Pago (`CONFIG`) están al final de `index.html`. Cambiarlos requiere publicar. Cada link cobra un monto fijo: precio y link se cambian juntos. Un link vacío deja esa entrada solo por transferencia: así está Extendida hasta que Maxi pase el link de $120.000 (el viejo cobra $100.000, no usarlo). El script del email usa otra copia, en la pestaña `Sheet1` de la planilla (`Alias`, `Titular`, `WhatsApp`, `LinkMP_*`): **hay que cambiar los dos lados**.
 
 La página no lee la planilla. Antes la leía y por eso estaba compartida con cualquiera que tuviera el link, con lo que los datos de los compradores quedaban a la vista. La planilla va restringida a los organizadores: no volver a leerla desde la página.
 
