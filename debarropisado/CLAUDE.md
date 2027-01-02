@@ -27,7 +27,7 @@ Hasta el 31/12/2026 el festival era de dos días. Maxi lo pasó a uno: el doming
 
 ## Precios y pagos
 
-Hay un solo precio, el de la primera preventa (definido por Maxi): General $80.000, Extendida con acampe $120.000 (desde el 31/12/2026, antes $100.000), menores de 12 $50.000, acampen o no. No tiene fecha de cierre ni precio siguiente definidos. Se reemplazó la escalera de enero, febrero y marzo: no volver a mostrar precios tachados, ahorro ni aumentos futuros.
+Hay un solo precio, el de la primera preventa (definido por Maxi): General $80.000, Extendida con acampe $100.000 (Maxi la bajó de $120.000 el 2/1/2027), menores de 12 $50.000, acampen o no. No tiene fecha de cierre ni precio siguiente definidos. Se reemplazó la escalera de enero, febrero y marzo: no volver a mostrar precios tachados, ahorro ni aumentos futuros.
 
 **Se cobra solo por transferencia**, decidido el 31/12/2026: los links de Mercado Pago tienen mucha comisión. Se sacaron de la página y de la planilla. Talo queda como opción para automatizar más adelante.
 

@@ -16,8 +16,8 @@ const TAMANOS = [['minimo', 320, 640], ['celular', 390, 844], ['tablet', 800, 11
 const TIPOS_ENTRADA = ['general', 'acampe', 'menor'];
 const WHATSAPP = '5491135812983';
 // Si cambian CONFIG o PRECIOS en index.html, cambiarlos también acá.
-const PRECIOS = { general: '$80.000', acampe: '$120.000', menor: '$50.000' };
-const DOBLES = { general: '$160.000', acampe: '$240.000', menor: '$100.000' };
+const PRECIOS = { general: '$80.000', acampe: '$100.000', menor: '$50.000' };
+const DOBLES = { general: '$160.000', acampe: '$200.000', menor: '$100.000' };
 const NOMBRES = { general: 'General', acampe: 'Extendida con acampe', menor: 'Menor de 12' };
 
 let fallas = 0;

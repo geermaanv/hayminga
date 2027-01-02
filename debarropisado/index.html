@@ -163,7 +163,7 @@ input,select{width:100%;min-height:52px;padding:0 14px;border:2px solid #b89a73;
 .fotos a{overflow:hidden;border-radius:12px;background:var(--choco)}
 .fotos img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
 .fotos a:hover img{transform:scale(1.04)}
-.fotos .g2{grid-area:span 2/span 2}.fotos .alta{grid-row:span 2}.fotos .ancha{grid-column:span 2}
+.fotos .panorama{grid-area:span 2/span 4}.fotos .g2,.fotos .salon{grid-area:span 2/span 2}.fotos .alta{grid-row:span 2}.fotos .ancha{grid-column:span 2}
 .visor{width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;background:rgb(20 10 6/.95)}
 .visor img{position:absolute;inset:0;width:100%;height:100%;padding:72px 12px;object-fit:contain}
 .visor button{position:absolute;z-index:1;min-width:52px;min-height:48px;padding:0 16px;border:0;border-radius:8px;background:var(--hueso);color:var(--choco);font:700 1.125rem var(--txt);cursor:pointer}
@@ -213,6 +213,7 @@ footer a{display:inline-block;padding:5px 0}
   .dia .fuego{width:100%;height:34%}
   .dia .marco>div:nth-of-type(3){padding-block:18px 28px}
   .fotos{grid-template-columns:1fr 1fr;grid-auto-rows:42vw;gap:10px}
+  .fotos .panorama,.fotos .salon{grid-area:span 1/span 2}
   .boletos{grid-template-columns:1fr;max-width:460px}
   .dormir{grid-template-columns:1fr;gap:32px}
   .dormir .btn{width:100%}
@@ -373,12 +374,14 @@ footer a{display:inline-block;padding:5px 0}
   </div>
   </header>
   <div class="fotos" id="fotos">
+    <a href="assets/fotos/aerea.webp" class="panorama"><img src="assets/fotos/aerea-m.webp" alt="Vista aérea del predio en un encuentro, con gente en el pasto y el escenario junto a la laguna" width="1280" height="720" loading="lazy"></a>
     <a href="assets/fotos/casa.webp" class="g2"><img src="assets/fotos/casa-m.webp" alt="Casa de barro con techo vivo y puerta de madera" width="1100" height="1125" loading="lazy"></a>
+    <a href="assets/fotos/salon.webp" class="salon"><img src="assets/fotos/salon-m.webp" alt="Salón de madera y barro con el sol entrando por las ventanas" width="1100" height="764" loading="lazy"></a>
     <a href="assets/fotos/laguna.webp" class="alta"><img src="assets/fotos/laguna-m.webp" alt="Muelle de madera sobre la laguna" width="640" height="1023" loading="lazy"></a>
     <a href="assets/fotos/hamaca.webp" class="alta"><img src="assets/fotos/hamaca-m.webp" alt="Hamaca colgada de un árbol junto al sendero" width="640" height="853" loading="lazy"></a>
     <a href="assets/fotos/atardecer.webp" class="alta"><img src="assets/fotos/atardecer-m.webp" alt="Atardecer sobre la tierra recién trabajada" width="640" height="1422" loading="lazy"></a>
-    <a href="assets/fotos/pavos.webp" class="ancha"><img src="assets/fotos/pavos-m.webp" alt="Pavos reales con sus crías bajo banderines de colores" width="1100" height="825" loading="lazy"></a>
     <a href="assets/fotos/arroyo.webp" class="alta"><img src="assets/fotos/arroyo-m.webp" alt="Arroyo entre los árboles" width="640" height="1138" loading="lazy"></a>
+    <a href="assets/fotos/pavos.webp" class="ancha"><img src="assets/fotos/pavos-m.webp" alt="Pavos reales con sus crías bajo banderines de colores" width="1100" height="825" loading="lazy"></a>
     <a href="assets/fotos/huerta.webp"><img src="assets/fotos/huerta-m.webp" alt="Huerta con hileras de lechugas" width="640" height="853" loading="lazy"></a>
     <a href="assets/fotos/buda.webp"><img src="assets/fotos/buda-m.webp" alt="Escultura de Buda a la orilla del agua" width="640" height="1050" loading="lazy"></a>
   </div>
@@ -398,6 +401,7 @@ footer a{display:inline-block;padding:5px 0}
     <details><summary>¿Se puede acampar?</summary><p>Sí, con la entrada Extendida con acampe. Incluye desayuno, clase de yoga y vivencia en Avalon el domingo 7, hasta el mediodía. Los menores de 12 acampan con su entrada, sin pagar más. Antes del evento publicamos qué conviene llevar.</p></details>
     <details><summary>¿Dónde me puedo hospedar?</summary><p>En casas de la comunidad de Avalon. <a href="https://wa.me/5491141970434?text=Hola%20Carla%2C%20vi%20la%20p%C3%A1gina%20del%20Festival%20DeBarro%20Pisado%20y%20quer%C3%ADa%20consultar%20por%20hospedaje%20en%20las%20casas%20de%20Avalon." target="_blank" rel="noopener">Escribile a Carla por WhatsApp</a>: +54 9 11 4197-0434. También podés acampar en el predio con la entrada Extendida.</p></details>
     <details><summary>¿Puedo ir con chicos?</summary><p>Sí. Hay un espacio pensado para infancias durante el festival y una entrada para menores de 12.</p></details>
+    <details><summary>¿Se puede ir con mascota?</summary><p>No está permitido el ingreso con mascotas al festival.</p></details>
     <details><summary>¿La entrada incluye comida?</summary><p>No, la comida se compra aparte en los puestos de la feria. Antes del evento confirmamos si hay opciones vegetarianas, veganas o sin TACC.</p></details>
     <details><summary>¿Se suspende por lluvia?</summary><p>El festival está preparado para realizarse con lluvia. En caso de un pronóstico grave, avisaremos por WhatsApp y redes.</p></details>
     <details><summary>¿Puedo transferir o cancelar mi entrada?</summary><p>Todavía no hay una política de devolución definida. Si no podés venir, escribinos por WhatsApp y lo vemos.</p></details>
@@ -431,7 +435,7 @@ footer a{display:inline-block;padding:5px 0}
     titular: 'Maximiliano Masciotra',
     whatsapp: '5491135812983'
   };
-  var PRECIOS = { general: 80000, acampe: 120000, menor: 50000 };
+  var PRECIOS = { general: 80000, acampe: 100000, menor: 50000 };
   var NOMBRES = { general: 'General', acampe: 'Extendida con acampe', menor: 'Menor de 12' };
   function pesos(n) { return '$' + n.toLocaleString('es-AR'); }
   function etiqueta(tipo) { return NOMBRES[tipo] + ' (' + pesos(PRECIOS[tipo]) + ')'; }
